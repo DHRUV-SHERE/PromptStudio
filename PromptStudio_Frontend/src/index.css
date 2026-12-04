@@ -1,373 +1,246 @@
-/* App.css - Dark/Light Theme with Tailwind CSS */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'NBInternationalProBoo';
-  src: url('./fonts/NBInternationalProBoo.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Rejouice-Headline';
-  src: url('./fonts/Rejouice-Headline.ttf') format('truetype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
-
+/*
+  PromptStudio design tokens
+  Ink #141821 · Paper #F4F5F7 · Surface #FFFFFF · Cobalt #2F4BFF · Mint #14B88A · Line #E2E5EB
+  Values are HSL triplets so Tailwind can apply opacity (bg-primary/10).
+*/
 @layer base {
-  /* Light theme */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    
+    --background: 220 14% 96%;        /* paper */
+    --foreground: 222 24% 11%;        /* ink */
+    --surface: 0 0% 100%;
+    --surface-sunken: 220 16% 94%;
+    --surface-raised: 0 0% 100%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    
+    --card-foreground: 222 24% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    
-    --primary: 217 91% 53%;
+    --popover-foreground: 222 24% 11%;
+
+    --primary: 231 100% 59%;          /* cobalt */
     --primary-foreground: 0 0% 100%;
-    
-    --secondary: 0 0% 100%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    
-    --accent: 217 91% 53%;
+    --primary-soft: 231 100% 96%;
+    --secondary: 220 16% 93%;
+    --secondary-foreground: 222 24% 11%;
+    --accent: 231 100% 59%;
     --accent-foreground: 0 0% 100%;
-    
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 217 91% 53%;
-    
-    --radius: 1rem;
+
+    --success: 161 80% 40%;           /* mint */
+    --success-soft: 160 70% 94%;
+    --warning: 36 92% 46%;
+    --warning-soft: 42 100% 93%;
+    --destructive: 356 75% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 356 100% 96%;
+
+    --muted: 220 16% 93%;
+    --muted-foreground: 222 9% 42%;
+    --border: 220 16% 89%;            /* line */
+    --input: 220 14% 84%;
+    --ring: 231 100% 59%;
+    --shadow: 222 40% 12%;
+
+    --radius: 10px;
+    color-scheme: light;
   }
 
-  /* Dark theme - also using white background */
   .dark {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    
-    --primary: 217 91% 53%;
+    --background: 224 20% 7%;
+    --foreground: 220 20% 94%;
+    --surface: 224 18% 10%;
+    --surface-sunken: 224 20% 6%;
+    --surface-raised: 224 16% 13%;
+    --card: 224 18% 10%;
+    --card-foreground: 220 20% 94%;
+    --popover: 224 16% 12%;
+    --popover-foreground: 220 20% 94%;
+
+    --primary: 231 100% 68%;
     --primary-foreground: 0 0% 100%;
-    
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    
-    --accent: 217 91% 53%;
+    --primary-soft: 231 60% 18%;
+    --secondary: 224 14% 16%;
+    --secondary-foreground: 220 20% 94%;
+    --accent: 231 100% 68%;
     --accent-foreground: 0 0% 100%;
-    
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 217 91% 53%;
+
+    --success: 160 65% 48%;
+    --success-soft: 160 50% 14%;
+    --warning: 38 92% 56%;
+    --warning-soft: 38 60% 14%;
+    --destructive: 356 80% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --destructive-soft: 356 50% 16%;
+
+    --muted: 224 14% 16%;
+    --muted-foreground: 220 10% 62%;
+    --border: 224 14% 18%;
+    --input: 224 12% 24%;
+    --ring: 231 100% 68%;
+    --shadow: 0 0% 0%;
+    color-scheme: dark;
   }
 
   * {
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground transition-colors duration-300;
-    font-family: 'Rejouice-Headline', 'NBInternationalProBoo', 'Space Grotesk', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
   }
 
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    font-feature-settings: "ss01", "cv11";
   }
-  
-  ::-webkit-scrollbar-track {
-    @apply bg-background;
+
+  h1, h2, h3, h4 {
+    @apply font-semibold tracking-tight text-foreground;
+    text-wrap: balance;
   }
-  
+
+  p { text-wrap: pretty; }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
-    @apply bg-muted rounded;
+    background: hsl(var(--border));
+    border: 3px solid hsl(var(--background));
+    border-radius: 999px;
   }
-  
-  ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--primary) / 0.5);
+  ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.5); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
-  /* Glass effect - adaptive to theme */
-  .glass {
-    @apply backdrop-blur-md transition-colors duration-300;
-    background: hsl(var(--background) / 0.8);
-    border: 1px solid hsl(var(--border) / 0.3);
+  /* ---------- Buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md px-3.5 h-9 text-sm font-medium
+           transition-[background-color,color,border-color,box-shadow,transform] duration-150
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none
+           active:translate-y-px select-none;
   }
-  
-  /* Glow effects */
-  .glow-primary {
-    box-shadow: 0 0 30px hsl(var(--primary) / 0.3), 0 0 60px hsl(var(--primary) / 0.1);
+  .btn-sm { @apply h-8 px-2.5 text-xs; }
+  .btn-lg { @apply h-11 px-5 text-base; }
+  .btn-icon { @apply h-9 w-9 px-0; }
+  .btn-icon.btn-sm { @apply h-8 w-8; }
+
+  .btn-primary {
+    @apply bg-primary text-primary-foreground shadow-sm hover:bg-primary/90;
   }
-  
-  .glow-accent {
-    box-shadow: 0 0 30px hsl(var(--accent) / 0.3), 0 0 60px hsl(var(--accent) / 0.1);
+  .btn-secondary {
+    @apply bg-surface text-foreground border border-border shadow-xs hover:bg-surface-sunken hover:border-input;
+  }
+  .btn-ghost {
+    @apply text-muted-foreground hover:text-foreground hover:bg-secondary;
+  }
+  .btn-danger {
+    @apply bg-destructive text-destructive-foreground hover:bg-destructive/90;
+  }
+  .btn-ink {
+    @apply bg-foreground text-background hover:bg-foreground/90;
   }
 
-  .glow-soft {
-    box-shadow: 0 8px 32px hsl(var(--primary) / 0.1);
+  /* ---------- Form controls ---------- */
+  .field {
+    @apply block w-full rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground
+           placeholder:text-muted-foreground/80 shadow-xs
+           transition-[border-color,box-shadow] duration-150
+           focus:outline-none focus:border-primary focus:shadow-focus
+           disabled:opacity-60 disabled:cursor-not-allowed;
   }
-  
-  /* Gradients - same for both themes */
-  .gradient-primary {
-    background: linear-gradient(135deg, hsl(217 91% 53%) 0%, hsl(217 91% 53%) 100%);
+  textarea.field { @apply leading-relaxed resize-y; }
+  select.field {
+    @apply appearance-none pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23707684' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
   }
-  
-  .gradient-hero {
-    @apply dark:bg-gradient-to-b dark:from-blue-950/20 dark:to-background;
-    background: linear-gradient(135deg, hsl(210 40% 98%) 0%, hsl(0 0% 100%) 100%);
+  .field-label {
+    @apply block text-sm font-medium text-foreground mb-1.5;
   }
-  
-  .gradient-card {
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card)) 100%);
+  .field-hint {
+    @apply mt-1.5 text-xs text-muted-foreground;
   }
-
-  /* Text glow */
-  .text-glow {
-    text-shadow: 0 0 20px hsl(var(--primary) / 0.3);
-  }
-
-  /* Hover effects */
-  .hover-lift {
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  .field-error {
+    @apply mt-1.5 text-xs text-destructive;
   }
 
-  .hover-lift:hover {
-    transform: translateY(-2px);
-    @apply shadow-lg;
+  /* ---------- Surfaces ---------- */
+  .panel {
+    @apply rounded-lg border border-border bg-surface;
+  }
+  .panel-sunken {
+    @apply rounded-lg border border-border bg-surface-sunken;
   }
 
-  /* Animated border gradient */
-  .border-gradient {
-    position: relative;
-    background: hsl(var(--card));
-    border-radius: var(--radius);
+  /* ---------- Chips / badges ---------- */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 h-8 text-sm
+           text-foreground transition-colors duration-150 hover:border-input hover:bg-surface-sunken;
   }
-  
-  .border-gradient::before {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    border-radius: calc(var(--radius) + 1px);
-    background: linear-gradient(135deg, hsl(217 91% 53%) 0%, hsl(217 91% 53%) 100%);
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    padding: 1px;
-    opacity: 0.5;
-    transition: opacity 0.3s ease;
+  .chip[aria-pressed="true"], .chip-active {
+    @apply border-primary bg-primary-soft text-primary hover:bg-primary-soft hover:border-primary;
   }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2 h-5 text-2xs font-medium bg-secondary text-muted-foreground;
+  }
+  .badge-primary { @apply bg-primary-soft text-primary; }
+  .badge-success { @apply bg-success-soft text-success; }
+  .badge-warning { @apply bg-warning-soft text-warning; }
+  .badge-danger  { @apply bg-destructive-soft text-destructive; }
 
-  .border-gradient:hover::before {
-    opacity: 1;
+  .kbd {
+    @apply inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded border border-border
+           bg-surface-sunken font-mono text-2xs text-muted-foreground;
   }
 
-  /* Theme toggle button */
-  .theme-toggle {
-    @apply relative p-2 rounded-lg bg-secondary hover:bg-primary/10 transition-colors;
+  /* Rendered prompt text — mono because it is literal, copyable content */
+  .prompt-text {
+    @apply font-mono text-[0.8125rem] leading-[1.75] text-foreground whitespace-pre-wrap break-words;
   }
 
-  /* Dark mode specific - using white theme */
-  .dark .gradient-hero {
-    background: linear-gradient(135deg, hsl(210 40% 98%) 0%, hsl(0 0% 100%) 100%);
+  .skeleton {
+    background: linear-gradient(90deg, hsl(var(--muted)) 0%, hsl(var(--surface-sunken)) 50%, hsl(var(--muted)) 100%);
+    background-size: 200% 100%;
+    @apply animate-shimmer rounded;
   }
 
-  .dark .glass {
-    background: hsl(var(--background) / 0.8);
-    border: 1px solid hsl(var(--border) / 0.3);
-  }
-}
-
-/* Animation keyframes - same for both themes */
-@keyframes pulse-glow {
-  0%, 100% { opacity: 0.4; }
-  50% { opacity: 0.8; }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-20px) rotate(1deg); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes fadeInUp {
-  from { 
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to { 
-    opacity: 1;
-    transform: translateY(0);
+  .link {
+    @apply text-primary underline-offset-4 hover:underline;
   }
 }
 
-@keyframes fadeInDown {
-  from { 
-    opacity: 0;
-    transform: translateY(-20px);
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  /* Faint dot grid used behind the hero composer */
+  .bg-dotgrid {
+    background-image: radial-gradient(hsl(var(--foreground) / 0.07) 1px, transparent 1px);
+    background-size: 18px 18px;
   }
-  to { 
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes scaleIn {
-  from { 
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to { 
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes success-bounce {
-  0%, 20%, 53%, 80%, 100% {
-    transform: translate3d(0, 0, 0);
-  }
-  40%, 43% {
-    transform: translate3d(0, -8px, 0);
-  }
-  70% {
-    transform: translate3d(0, -4px, 0);
-  }
-  90% {
-    transform: translate3d(0, -2px, 0);
-  }
-}
-
-/* Animation classes */
-.animate-pulse-glow {
-  animation: pulse-glow 3s ease-in-out infinite;
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.5s ease-in-out forwards;
-}
-
-.animate-fade-in-up {
-  animation: fadeInUp 0.5s ease-out forwards;
-}
-
-.animate-fade-in-down {
-  animation: fadeInDown 0.5s ease-out forwards;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.3s ease-out forwards;
-}
-
-.animate-success-bounce {
-  animation: success-bounce 1s ease-in-out;
-}
-
-/* Shine effect for buttons */
-.shine {
-  position: relative;
-  overflow: hidden;
-}
-
-.shine::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-  transition: left 0.5s;
-}
-
-.shine:hover::before {
-  left: 100%;
-}
-
-/* Line clamp utilities */
-.line-clamp-1 {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.line-clamp-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* Dropdown styles */
-select {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%232565EB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 1rem center;
-  background-size: 1em;
-  padding-right: 2.5rem !important;
-}
-
-.dark select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-}
-
-/* Add to your existing App.css file, possibly in the dark mode section */
-
-.dark .logo-image {
-    /* For transparent PNG logos with dark elements */
-    filter: brightness(0) invert(1) hue-rotate(180deg);
-}
-
-/* Alternative if you want more control */
-.dark .logo-container img {
-    filter: brightness(1.2) contrast(1.1) saturate(1.1);
-}
-
-/* If logo is SVG */
-.dark .logo-image path,
-.dark .logo-image circle,
-.dark .logo-image rect {
-    fill: #ffffff !important;
 }

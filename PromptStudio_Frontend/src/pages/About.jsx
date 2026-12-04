@@ -1,205 +1,133 @@
-import { Sparkles, Target, Zap, Users, Lightbulb, Heart, Shield, Code, ExternalLink, Mail } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/authContext";
+
+const AUDIENCES = [
+  {
+    who: "Writers and marketers",
+    what: "who want consistent copy from ChatGPT or Claude without rewriting the same instructions every time.",
+  },
+  {
+    who: "Designers and illustrators",
+    what: "who need image prompts in the vocabulary Midjourney, DALL·E or Stable Diffusion respond to.",
+  },
+  {
+    who: "Developers",
+    what: "who want code requests that spell out inputs, edge cases and tests up front.",
+  },
+  {
+    who: "Teachers and students",
+    what: "who use AI for lesson plans, explanations and practice material.",
+  },
+];
+
+const INTERNALS = [
+  {
+    title: "Several AI providers, with automatic fallback",
+    body: "Prompts are written by models running on Groq, Google Gemini and OpenAI. If one provider is slow or unavailable, the request moves to the next one, so you get a result instead of an error.",
+  },
+  {
+    title: "Tailored to the tool you choose",
+    body: "Each target tool has its own guidance. Image models get descriptive phrases and parameters such as aspect ratio. Chat models get a role, a clear task, constraints and an output format. Refining a prompt keeps those conventions.",
+  },
+  {
+    title: "Your library is private",
+    body: "Prompts you generate are stored against your account and only shown to you when you are signed in. You can favorite, search and delete them at any time.",
+  },
+];
 
 const About = () => {
+  const { isAuthenticated } = useAuth();
+
   return (
-    <div className="min-h-screen bg-background bg-particles">
-      <main className="container mx-auto px-4 py-20">
-        <div className="max-w-5xl mx-auto space-y-20">
-          {/* Hero */}
-          <div className="text-center space-y-6">
-            <div className="inline-block">
-              <div className="flex items-center gap-2 px-4 py-2 rounded-full glass border-primary/30">
-                <Lightbulb className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium text-foreground">Our Story</span>
-              </div>
-            </div>
-            <h1 className="text-5xl md:text-6xl font-bold">
-              About{" "}
-              <span className="text-primary">
-                PromptStudio
-              </span>
-            </h1>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              A solo project by Dhruv Shere - Empowering creators to harness AI through perfect prompts
+    <div className="container py-14 sm:py-20">
+      <article className="max-w-2xl">
+        <header>
+          <h1 className="text-3xl sm:text-4xl">About PromptStudio</h1>
+          <p className="mt-5 text-lg text-muted-foreground">
+            PromptStudio turns a rough idea into a clear, structured prompt for the AI tool you use. You describe what
+            you want in a sentence, choose a few options, and get a prompt you can paste straight in.
+          </p>
+        </header>
+
+        <section className="mt-14" aria-labelledby="why-title">
+          <h2 id="why-title" className="text-xl sm:text-2xl">
+            Why it exists
+          </h2>
+          <div className="mt-4 space-y-4 text-base text-foreground/90">
+            <p>
+              Most disappointing AI output comes from a vague request. The model has to guess the audience, the tone,
+              the format and the length, and it usually guesses differently from you.
+            </p>
+            <p>
+              Good prompts tend to follow the same pattern: who the model should act as, what it should produce, for
+              whom, and in what shape. PromptStudio asks for those details through simple options, then writes the
+              prompt for you, so you spend your time on the idea rather than on wording instructions.
             </p>
           </div>
+        </section>
 
-          {/* Developer Section */}
-          <div className="glass rounded-3xl p-8 md:p-12 border-gradient">
-            <div className="flex flex-col md:flex-row items-center gap-8">
-              <div className="flex-shrink-0">
-                <div className="w-32 h-32 rounded-full gradient-primary flex items-center justify-center mb-4">
-                  <Code className="h-16 w-16 text-white" />
-                </div>
+        <section className="mt-14" aria-labelledby="who-title">
+          <h2 id="who-title" className="text-xl sm:text-2xl">
+            Who it's for
+          </h2>
+          <ul className="mt-4 space-y-3">
+            {AUDIENCES.map((a) => (
+              <li key={a.who} className="border-l-2 border-border pl-4">
+                <span className="font-medium text-foreground">{a.who}</span>{" "}
+                <span className="text-muted-foreground">{a.what}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mt-14" aria-labelledby="how-title">
+          <h2 id="how-title" className="text-xl sm:text-2xl">
+            How it works under the hood
+          </h2>
+          <dl className="mt-6 divide-y divide-border border-y border-border">
+            {INTERNALS.map((item) => (
+              <div key={item.title} className="py-5">
+                <dt className="font-medium text-foreground">{item.title}</dt>
+                <dd className="mt-1.5 text-muted-foreground">{item.body}</dd>
               </div>
-              <div className="flex-grow">
-                <h2 className="text-3xl font-bold mb-3 text-foreground">Built by Dhruv Shere</h2>
-                <p className="text-lg font-medium text-primary mb-2">Full-Stack MERN Developer</p>
-                <p className="text-muted-foreground mb-4">
-                  Gujarat, India • Building innovative web solutions
-                </p>
-                <p className="text-muted-foreground leading-relaxed mb-6">
-                  PromptStudio is a solo project developed by me, Dhruv Shere, as part of my journey to create 
-                  practical, user-friendly applications. As a full-stack developer, I built this platform 
-                  from concept to deployment using modern web technologies.
-                </p>
-                
-                {/* Skills */}
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3 text-foreground">Built With</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {["React", "Node.js", "Express JS", "MongoDB", "Tailwind CSS", "JavaScript"].map((skill, i) => (
-                      <span key={i} className="px-3 py-1 bg-secondary rounded-full text-sm text-foreground">
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+            ))}
+          </dl>
+        </section>
 
-                {/* Contact Links - UPDATED WITH BUTTON ELEMENTS */}
-                <div className="flex flex-wrap items-center gap-4">
-                  <button
-                    onClick={() => window.open("https://portfolio-dhruvshere.vercel.app", "_blank", "noopener,noreferrer")}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg border border-primary/30 hover:border-primary/60 hover:bg-primary/10 transition-colors"
-                  >
-                    <ExternalLink className="h-4 w-4 text-foreground" />
-                    <span className="text-foreground">Portfolio</span>
-                  </button>
-                  {/* Gradient Primary Button */}
-                  <button
-                    onClick={() => window.location.href = "mailto:sheredhruv@gmail.com"}
-                    className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg gradient-primary glow-primary text-white font-medium hover:scale-105 transition-all duration-300 shine"
-                  >
-                    <Mail className="h-4 w-4" />
-                    Contact Dhruv
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+        <section className="mt-14" aria-labelledby="scope-title">
+          <h2 id="scope-title" className="text-xl sm:text-2xl">
+            What it doesn't do
+          </h2>
+          <p className="mt-4 text-base text-foreground/90">
+            PromptStudio writes prompts; it does not run them in other tools for you. You copy the result into
+            ChatGPT, Claude, Gemini, Midjourney or wherever you work, so you keep full control of your accounts and
+            output.
+          </p>
+        </section>
 
-          {/* Mission */}
-          <div className="glass rounded-3xl p-8 md:p-12 border-gradient">
-            <div className="grid md:grid-cols-2 gap-10 items-center">
-              <div>
-                <h2 className="text-3xl font-bold mb-6 text-foreground">Project Mission</h2>
-                <p className="text-lg text-muted-foreground leading-relaxed mb-6">
-                  PromptStudio was created to bridge the gap between human creativity and AI capabilities. 
-                  I believe that everyone should be able to harness the power of AI tools without struggling 
-                  to craft the perfect prompt.
-                </p>
-                <p className="text-lg text-muted-foreground leading-relaxed">
-                  As a solo developer, I built this platform to simplify the process, making AI accessible 
-                  to creators, developers, marketers, and researchers alike.
-                </p>
-              </div>
-              <div className="relative">
-                <div className="absolute inset-0 gradient-primary opacity-20 blur-3xl rounded-full" />
-                <div className="relative grid grid-cols-2 gap-4">
-                  <div className="p-6 bg-secondary rounded-2xl text-center">
-                    <div className="text-3xl font-bold text-primary">MERN</div>
-                    <div className="text-sm text-muted-foreground mt-1">Tech Stack</div>
-                  </div>
-                  <div className="p-6 bg-secondary rounded-2xl text-center">
-                    <div className="text-3xl font-bold text-primary">Solo</div>
-                    <div className="text-sm text-muted-foreground mt-1">Developer Project</div>
-                  </div>
-                  <div className="p-6 bg-secondary rounded-2xl text-center">
-                    <div className="text-3xl font-bold text-primary">Free</div>
-                    <div className="text-sm text-muted-foreground mt-1">Forever</div>
-                  </div>
-                  <div className="p-6 bg-secondary rounded-2xl text-center">
-                    <div className="text-3xl font-bold text-primary">6+</div>
-                    <div className="text-sm text-muted-foreground mt-1">Categories</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <section className="mt-14 panel p-6" aria-labelledby="next-title">
+          <h2 id="next-title" className="text-lg">
+            {isAuthenticated ? "Ready for your next prompt?" : "Try it on your own idea"}
+          </h2>
+          <p className="mt-1.5 text-muted-foreground">
+            Questions or feedback?{" "}
+            <Link to="/contact" className="link">
+              Send us a message
+            </Link>
+            .
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link to={isAuthenticated ? "/generator" : "/signup"} className="btn btn-primary">
+              {isAuthenticated ? "Start writing a prompt" : "Create free account"}
+            </Link>
+            {!isAuthenticated && (
+              <Link to="/login" className="btn btn-secondary">
+                Log in
+              </Link>
+            )}
           </div>
-
-          {/* Values */}
-          <div>
-            <h2 className="text-3xl font-bold text-center mb-12 text-foreground">Development Values</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                {
-                  icon: Target,
-                  title: "Clean Code",
-                  description: "Writing maintainable, efficient code following best practices and industry standards.",
-                },
-                {
-                  icon: Zap,
-                  title: "Performance",
-                  description: "Optimizing for speed and responsiveness across all devices and network conditions.",
-                },
-                {
-                  icon: Users,
-                  title: "User-First",
-                  description: "Prioritizing intuitive user experience and accessibility in every feature.",
-                },
-                {
-                  icon: Shield,
-                  title: "Security",
-                  description: "Implementing robust authentication and data protection measures.",
-                },
-                {
-                  icon: Lightbulb,
-                  title: "Innovation",
-                  description: "Exploring new technologies and approaches to solve real-world problems.",
-                },
-                {
-                  icon: Heart,
-                  title: "Accessibility",
-                  description: "Ensuring the platform is usable by everyone, regardless of technical background.",
-                },
-              ].map((value, i) => (
-                <div 
-                  key={i}
-                  className="glass rounded-2xl p-8 text-center border-gradient hover-lift"
-                >
-                  <div className="w-16 h-16 mx-auto rounded-2xl gradient-primary flex items-center justify-center mb-5 glow-soft">
-                    <value.icon className="h-8 w-8 text-white" />
-                  </div>
-                  <h3 className="text-xl font-semibold mb-3 text-foreground">{value.title}</h3>
-                  <p className="text-muted-foreground leading-relaxed">
-                    {value.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Vision */}
-          <div className="glass rounded-3xl p-8 md:p-12 border-gradient text-center">
-            <h2 className="text-3xl font-bold mb-6 text-foreground">Project Vision</h2>
-            <p className="text-lg text-muted-foreground leading-relaxed max-w-3xl mx-auto mb-8">
-              As a solo developer, I envision PromptStudio evolving into a comprehensive platform 
-              that makes AI interaction intuitive for everyone. This project represents my commitment 
-              to building practical solutions that bridge technology and everyday creativity.
-            </p>
-            <div className="flex items-center justify-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              <span className="text-lg font-medium text-primary">
-                Solo-built • Continuously Improving • Open to Feedback
-              </span>
-            </div>
-            
-            {/* Contact CTA - UPDATED WITH BUTTON ELEMENT */}
-            <div className="mt-8 pt-8 border-t border-border">
-              <p className="text-muted-foreground mb-4">
-                Have feedback or want to collaborate? I'd love to hear from you!
-              </p>
-              <button
-                onClick={() => window.location.href = "mailto:sheredhruv@gmail.com"}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-lg gradient-primary glow-primary text-white font-medium hover:scale-105 transition-all duration-300 shine"
-              >
-                <Mail className="h-4 w-4" />
-                Contact Dhruv
-              </button>
-            </div>
-          </div>
-        </div>
-      </main>
+        </section>
+      </article>
     </div>
   );
 };

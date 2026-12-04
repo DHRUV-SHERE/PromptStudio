@@ -4,6 +4,7 @@ const {
     generatePrompt,
     batchGeneratePrompts,
     enhancePrompt,
+    toggleFavorite,
     getPromptHistory,
     getCategories,
     deletePrompt,
@@ -21,6 +22,7 @@ router.post('/batch-generate', protect, batchGeneratePrompts);
 router.post('/enhance', protect, enhancePrompt);
 router.get('/history', protect, getPromptHistory);
 router.get('/usage', protect, getDailyUsage);
+router.patch('/:id/favorite', protect, toggleFavorite);
 router.get('/:id', protect, getPrompt);
 router.delete('/:id', protect, deletePrompt);
 

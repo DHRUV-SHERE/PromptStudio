@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const validator = require('validator');
 
 const ContactSchema = new mongoose.Schema({
     name: {
@@ -13,10 +14,10 @@ const ContactSchema = new mongoose.Schema({
         required: [true, 'Please provide your email'],
         lowercase: true,
         trim: true,
-        match: [
-            /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
-            'Please provide a valid email'
-        ]
+        validate: {
+            validator: (v) => validator.isEmail(String(v || '')),
+            message: 'Please provide a valid email'
+        }
     },
     subject: {
         type: String,
@@ -45,6 +46,10 @@ const ContactSchema = new mongoose.Schema({
         ref: 'User'
     },
     replyMessage: String,
+    adminNotes: { type: String, maxlength: 5000 },
+    lastReadAt: Date,
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    archivedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     isArchived: {
         type: Boolean,
         default: false

@@ -17,8 +17,10 @@
     <link rel="canonical" href="https://thepromptstudio.vercel.app">
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="/favicon.png">
-    <link rel="apple-touch-icon" href="/favicon.png">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
@@ -40,12 +42,11 @@
     <meta name="twitter:creator" content="@promptstudio">
     
     <!-- Additional SEO Tags -->
-    <meta name="theme-color" content="#7C3AED">
+    <meta name="theme-color" content="#F4F5F7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0F1218" media="(prefers-color-scheme: dark)">
     <meta name="color-scheme" content="light dark">
     <meta name="format-detection" content="telephone=no">
     
-    <!-- Preload critical resources -->
-    <link rel="preload" href="/src/main.jsx" as="script">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     
@@ -72,20 +73,31 @@
     }
     </script>
     
-    <!-- Fonts (Optional) -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Fonts: Geist (UI) + Geist Mono (prompt text) -->
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Apply saved theme before first paint to avoid a flash -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ps-theme') || 'system';
+          var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <!-- Skip to main content link for accessibility -->
-    <a href="#main-content" class="skip-to-content" style="position: absolute; top: -40px; left: 0; background: #7C3AED; color: white; padding: 8px; z-index: 1000; text-decoration: none;">Skip to main content</a>
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Skip to main content</a>
     
     <!-- Root element for React -->
-    <div id="root" role="main" aria-label="Main application content"></div>
+    <div id="root"></div>
     
     <!-- Fallback content for users without JavaScript -->
     <noscript>
       <div class="noscript-message" style="padding: 2rem; text-align: center; font-family: 'Inter', sans-serif;">
-        <h1 style="color: #7C3AED; font-size: 2.5rem; margin-bottom: 1rem;">PromptStudio - AI Prompt Generator</h1>
+        <h1 style="color: #2F4BFF; font-size: 2.5rem; margin-bottom: 1rem;">PromptStudio - AI Prompt Generator</h1>
         <p style="font-size: 1.2rem; margin-bottom: 1.5rem;">This application requires JavaScript to function properly. Please enable JavaScript in your browser settings.</p>
         <p style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem;">In the meantime, you can:</p>
         <ul style="list-style: none; padding: 0; max-width: 500px; margin: 0 auto;">

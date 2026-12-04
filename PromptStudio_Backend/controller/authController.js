@@ -5,6 +5,17 @@ const {
     verifyAccessToken
 } = require('../utils/tokenUtils');
 const crypto = require('crypto');
+const Settings = require('../models/Settings');
+const { logActivity } = require('../services/activityService');
+
+// Emails listed in ADMIN_EMAILS (comma-separated) are promoted to admin on login/register.
+const isBootstrapAdmin = (email) => {
+    const list = (process.env.ADMIN_EMAILS || '')
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean);
+    return list.includes(String(email || '').toLowerCase());
+};
 
 const setTokensCookies = (req, res, accessToken, refreshToken, maxAge) => {
     const isProduction = process.env.NODE_ENV === 'production';
@@ -65,12 +76,24 @@ const registerUser = async (req, res) => {
             });
         }
 
+        // Apply platform default daily limit set by admin
+        let promptLimit;
+        try {
+            const settings = await Settings.getSingleton();
+            promptLimit = settings.defaultDailyLimit;
+        } catch (e) { /* fall back to schema default */ }
+
         // Create user
         const user = await User.create({
             name,
             email,
-            password
+            password,
+            ...(promptLimit ? { promptLimit } : {}),
+            ...(isBootstrapAdmin(email) ? { role: 'admin' } : {}),
+            lastLoginAt: new Date()
         });
+
+        logActivity('user.register', { req, user: user._id, message: `${user.name} signed up`, meta: { email: user.email } });
 
         // Generate tokens
         const accessToken = generateAccessToken(user._id);
@@ -146,6 +169,7 @@ const loginUser = async (req, res) => {
         const user = await User.findOne({ email }).select('+password');
 
         if (!user) {
+            logActivity('user.login_failed', { req, message: 'Login failed: unknown email', meta: { email } });
             console.log('User not found:', email);
             return res.status(401).json({
                 success: false,
@@ -157,6 +181,7 @@ const loginUser = async (req, res) => {
         const isPasswordValid = await user.comparePassword(password);
 
         if (!isPasswordValid) {
+            logActivity('user.login_failed', { req, user: user._id, message: 'Login failed: wrong password', meta: { email } });
             console.log('Invalid password for user:', email);
             return res.status(401).json({
                 success: false,
@@ -164,6 +189,19 @@ const loginUser = async (req, res) => {
             });
         }
 
+        if (user.isActive === false) {
+            return res.status(403).json({
+                success: false,
+                message: 'This account has been suspended. Contact support if you think this is a mistake.'
+            });
+        }
+
+        if (isBootstrapAdmin(user.email) && user.role !== 'admin') {
+            user.role = 'admin';
+        }
+        user.lastLoginAt = new Date();
+
+        logActivity('user.login', { req, user: user._id, message: `${user.name} signed in` });
         console.log('User authenticated successfully:', user._id);
         // Clean expired tokens before adding new one
         await user.cleanExpiredTokens();
