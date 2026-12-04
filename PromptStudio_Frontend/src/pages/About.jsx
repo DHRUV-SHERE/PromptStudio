@@ -105,6 +105,48 @@ const About = () => {
           </p>
         </section>
 
+        <section className="mt-14 border-t border-border pt-10" aria-labelledby="creator-title">
+          <div className="flex items-start gap-4">
+            <span
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-foreground text-base font-semibold text-background"
+              aria-hidden="true"
+            >
+              DS
+            </span>
+            <div className="min-w-0">
+              <h2 id="creator-title" className="text-xl sm:text-2xl">
+                Built by Dhruv Shere
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">Full-stack MERN developer, Gujarat, India</p>
+            </div>
+          </div>
+          <p className="mt-5 text-base text-foreground/90">
+            PromptStudio is a solo project. I designed and built it end to end, from the React front end to the
+            Node and MongoDB back end and its AI integrations, to make getting good results from AI tools simpler for
+            creators, developers, marketers and researchers.
+          </p>
+          <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Built with">
+            {["React", "Node.js", "Express", "MongoDB", "Tailwind CSS", "Groq", "Gemini", "OpenAI"].map((t) => (
+              <li key={t} className="badge h-6 px-2.5 text-xs">
+                {t}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <a
+              href="https://portfolio-dhruvshere.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+            >
+              View portfolio
+            </a>
+            <a href="mailto:sheredhruv@gmail.com" className="btn btn-ghost">
+              Email Dhruv
+            </a>
+          </div>
+        </section>
+
         <section className="mt-14 panel p-6" aria-labelledby="next-title">
           <h2 id="next-title" className="text-lg">
             {isAuthenticated ? "Ready for your next prompt?" : "Try it on your own idea"}
