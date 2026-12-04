@@ -44,7 +44,18 @@ const Footer = () => (
     </div>
     <div className="border-t border-border">
       <div className="container flex flex-col sm:flex-row gap-2 items-start sm:items-center justify-between py-5 text-xs text-muted-foreground">
-        <p>© {new Date().getFullYear()} PromptStudio</p>
+        <p>
+          © {new Date().getFullYear()} PromptStudio. Built by{" "}
+          <a
+            href="https://portfolio-dhruvshere.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-foreground hover:text-primary transition-colors"
+          >
+            Dhruv Shere
+          </a>
+          .
+        </p>
         <p>
           Press <span className="kbd">Ctrl</span> <span className="kbd">K</span> anywhere to jump around.
         </p>
