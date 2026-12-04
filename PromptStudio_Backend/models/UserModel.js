@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const validator = require('validator');
 const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema({
@@ -15,10 +16,10 @@ const UserSchema = new mongoose.Schema({
         unique: true,
         lowercase: true,
         trim: true,
-        match: [
-            /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/,
-            'Please provide a valid email'
-        ]
+        validate: {
+            validator: (v) => validator.isEmail(String(v || '')),
+            message: 'Please provide a valid email'
+        }
     },
     password: {
         type: String,
@@ -65,6 +66,11 @@ const UserSchema = new mongoose.Schema({
         default: false
     },
     premiumExpiresAt: Date,
+    isActive: {
+        type: Boolean,
+        default: true
+    },
+    lastLoginAt: Date,
     isVerified: {
         type: Boolean,
         default: false

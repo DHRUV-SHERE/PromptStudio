@@ -1,106 +1,56 @@
-import { Github, Twitter, Mail, Heart } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import Resource from '../Resource';
+import { Link } from "react-router-dom";
+import Logo from "./Logo";
 
-const Footer = () => {
-  return (
-    <footer className="border-t border-border/50 bg-card/30 backdrop-blur-sm">
-      <div className="container mx-auto px-4 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
-          {/* Brand */}
-          <div className="md:col-span-1">
-            <Link to="/" className="flex items-center mb-4 group">
-              <img 
-                src={Resource.logo} 
-                alt="PromptStudio" 
-                className="h-8 w-auto object-contain"
-              />
-            </Link>
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              Generate perfect AI prompts for any creative need. Fast, simple, and powerful.
-            </p>
-          </div>
+const columns = [
+  {
+    title: "Product",
+    links: [
+      { to: "/generator", label: "Generator" },
+      { to: "/history", label: "Prompt library" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { to: "/about", label: "About" },
+      { to: "/contact", label: "Contact" },
+    ],
+  },
+];
 
-          {/* Quick Links */}
-          <div>
-            <h4 className="font-semibold mb-5 text-foreground">Product</h4>
-            <ul className="space-y-3 text-sm">
-              <li>
-                <Link to="/generator" className="text-muted-foreground hover:text-primary transition-colors duration-300">
-                  Generator
-                </Link>
-              </li>
-              <li>
-                <Link to="/history" className="text-muted-foreground hover:text-primary transition-colors duration-300">
-                  History
-                </Link>
-              </li>
-              <li>
-                <a href="#categories" className="text-muted-foreground hover:text-primary transition-colors duration-300">
-                  Categories
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Company */}
-          <div>
-            <h4 className="font-semibold mb-5 text-foreground">Company</h4>
-            <ul className="space-y-3 text-sm">
-              <li>
-                <Link to="/about" className="text-muted-foreground hover:text-primary transition-colors duration-300">
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link to="/contact" className="text-muted-foreground hover:text-primary transition-colors duration-300">
-                  Contact
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Social */}
-          <div>
-            <h4 className="font-semibold mb-5 text-foreground">Connect</h4>
-            <div className="flex gap-3">
-              <a 
-                href="#" 
-                className="p-2.5 rounded-xl bg-secondary hover:bg-primary/20 hover:text-primary transition-all duration-300"
-                aria-label="Twitter"
-              >
-                <Twitter className="h-5 w-5" />
-              </a>
-              <a 
-                href="#" 
-                className="p-2.5 rounded-xl bg-secondary hover:bg-primary/20 hover:text-primary transition-all duration-300"
-                aria-label="GitHub"
-              >
-                <Github className="h-5 w-5" />
-              </a>
-              <a 
-                href="mailto:hello@promptstudio.com" 
-                className="p-2.5 rounded-xl bg-secondary hover:bg-primary/20 hover:text-primary transition-all duration-300"
-                aria-label="Email"
-              >
-                <Mail className="h-5 w-5" />
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom */}
-        <div className="border-t border-border/50 mt-12 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p className="text-sm text-muted-foreground flex items-center gap-1">
-            Made with <Heart className="h-4 w-4 text-accent fill-accent" /> by PromptStudio Team
-          </p>
-          <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} PromptStudio. All rights reserved.
-          </p>
-        </div>
+const Footer = () => (
+  <footer className="border-t border-border bg-background">
+    <div className="container py-12 grid gap-10 sm:grid-cols-[1.5fr_1fr_1fr]">
+      <div className="max-w-xs">
+        <Logo />
+        <p className="mt-3 text-sm text-muted-foreground">
+          Turn a rough idea into a precise prompt for ChatGPT, Claude, Gemini, Midjourney and more.
+        </p>
       </div>
-    </footer>
-  );
-};
+      {columns.map((col) => (
+        <div key={col.title}>
+          <h3 className="text-sm font-medium text-foreground">{col.title}</h3>
+          <ul className="mt-3 space-y-2">
+            {col.links.map((l) => (
+              <li key={l.to}>
+                <Link to={l.to} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+    <div className="border-t border-border">
+      <div className="container flex flex-col sm:flex-row gap-2 items-start sm:items-center justify-between py-5 text-xs text-muted-foreground">
+        <p>© {new Date().getFullYear()} PromptStudio</p>
+        <p>
+          Press <span className="kbd">Ctrl</span> <span className="kbd">K</span> anywhere to jump around.
+        </p>
+      </div>
+    </div>
+  </footer>
+);
 
 export default Footer;

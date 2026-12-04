@@ -5,6 +5,9 @@ const AuthContext = createContext({});
 
 export const useAuth = () => useContext(AuthContext);
 
+// /auth/me returns `_id`, login/register return `id` — expose both
+const normalizeUser = (u) => (u ? { ...u, id: u.id || u._id, _id: u._id || u.id } : u);
+
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -29,7 +32,7 @@ export const AuthProvider = ({ children }) => {
             }
             
             const response = await authAPI.getCurrentUser();
-            setUser(response.user);
+            setUser(normalizeUser(response.user));
             
             // Start proactive refresh timer (15 minutes)
             startTokenRefreshTimer(15);
@@ -46,7 +49,7 @@ export const AuthProvider = ({ children }) => {
                     
                     // Try again after refresh
                     const retryResponse = await authAPI.getCurrentUser();
-                    setUser(retryResponse.user);
+                    setUser(normalizeUser(retryResponse.user));
                     startTokenRefreshTimer(15);
                     return true;
                 } catch (refreshError) {
@@ -68,7 +71,7 @@ export const AuthProvider = ({ children }) => {
             if (result.success && result.accessToken) {
                 // Store token in localStorage
                 localStorage.setItem('access_token', result.accessToken);
-                setUser(result.user);
+                setUser(normalizeUser(result.user));
                 
                 // Start proactive refresh timer
                 startTokenRefreshTimer(15);
@@ -89,7 +92,7 @@ export const AuthProvider = ({ children }) => {
             const result = await authAPI.register(userData);
             if (result.success && result.accessToken) {
                 localStorage.setItem('access_token', result.accessToken);
-                setUser(result.user);
+                setUser(normalizeUser(result.user));
                 
                 // Start proactive refresh timer
                 startTokenRefreshTimer(15);

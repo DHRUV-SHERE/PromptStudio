@@ -17,9 +17,15 @@ const connectDB = require('./config/database');
 const authRoutes = require('./routes/authRoutes');
 const contactRoutes = require('./routes/contactRoutes');
 const promptRoutes = require('./routes/promptRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const aiService = require('./services/aiService');
+const Settings = require('./models/Settings');
 
 // Initialize Express
 const app = express();
+
+// Render/Vercel sit behind a proxy: trust it so req.ip is the real client IP
+app.set('trust proxy', 1);
 
 // CORS Configuration
 const corsOptions = {
@@ -27,7 +33,8 @@ const corsOptions = {
         'https://thepromptstudio.vercel.app', 
         'https://promptstudio-vqbn.onrender.com',
         'http://localhost:5173', 
-        'http://localhost:3000'
+        'http://localhost:3000',
+        ...(process.env.CLIENT_URL ? [process.env.CLIENT_URL] : [])
     ],
     credentials: true,
     optionsSuccessStatus: 200
@@ -66,58 +73,47 @@ app.get('/api', (req, res) => {
         endpoints: {
             auth: '/api/auth/*',
             prompts: '/api/prompts/*',
-            contact: '/api/contact/*'
+            contact: '/api/contact/*',
+            admin: '/api/admin/*',
+            keepAlive: '/api/keep-alive',
+            status: '/api/status'
         }
     });
 });
 
-// Test AI endpoint
-app.post('/api/test-ai', async (req, res) => {
-    try {
-        const aiService = require('./services/aiService');
-        const result = await aiService.generatePrompt(
-            'test prompt',
-            'creative',
-            {}
-        );
-        res.json({ success: true, result });
-    } catch (error) {
-        console.error('AI Service Test Error:', error);
-        res.status(500).json({ 
-            success: false, 
-            error: error.message 
-        });
+// Keep-alive endpoint for external cron (e.g. cron-job.org) so the Render instance never sleeps.
+// GET or HEAD /api/keep-alive  — if KEEPALIVE_TOKEN is set, pass it as ?token=...
+const keepAlive = async (req, res) => {
+    const expected = process.env.KEEPALIVE_TOKEN;
+    if (expected && req.query.token !== expected) {
+        return res.status(403).json({ ok: false, message: 'Invalid token' });
     }
-});
-
-// Debug endpoint to test authentication
-app.get('/api/debug/auth-test', (req, res) => {
-    console.log('🔍 Auth Debug - Request Details:', {
-        headers: {
-            authorization: req.headers.authorization,
-            origin: req.headers.origin,
-            cookie: req.headers.cookie ? 'Present' : 'Missing'
-        },
-        cookies: req.cookies,
-        query: req.query
-    });
-    
-    res.json({
-        success: true,
-        message: 'Auth debug endpoint',
-        data: {
-            headersPresent: {
-                authorization: !!req.headers.authorization,
-                origin: req.headers.origin,
-                cookie: !!req.headers.cookie
-            },
-            cookies: req.cookies,
-            env: {
-                nodeEnv: process.env.NODE_ENV,
-                jwtSecretSet: !!process.env.JWT_SECRET
-            }
+    let db = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+    if (db === 'connected') {
+        try {
+            await Promise.race([
+                mongoose.connection.db.admin().ping(),
+                new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3000))
+            ]);
+        } catch (e) {
+            db = 'slow';
         }
-    });
+    }
+    res.set('Cache-Control', 'no-store');
+    if (req.method === 'HEAD') return res.status(200).end();
+    res.status(200).json({ ok: true, db, uptime: Math.round(process.uptime()), time: new Date().toISOString() });
+};
+app.get('/api/keep-alive', keepAlive);
+app.head('/api/keep-alive', keepAlive);
+
+// Public platform status (announcement banner + active AI engine)
+app.get('/api/status', async (req, res) => {
+    let announcement = '';
+    try {
+        const doc = await Settings.getSingleton();
+        announcement = doc.announcement || '';
+    } catch (e) { /* DB not ready */ }
+    res.json({ success: true, data: { announcement, ai: aiService.getModelInfo() } });
 });
 
 // Test route
@@ -133,6 +129,7 @@ app.get('/api/test', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/prompts', promptRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Root route
 app.get('/', (req, res) => {
@@ -216,6 +213,13 @@ app.use((err, req, res, next) => {
 // Connect to Database
 connectDB().then(() => {
     console.log('✅ Database connection established');
+    // Load admin-managed provider keys/models (falls back to env vars)
+    Settings.getSingleton()
+        .then((doc) => {
+            aiService.applySettings(doc);
+            require('./services/emailService').applySettings(doc);
+        })
+        .catch((e) => console.error('Could not load admin settings, using env:', e.message));
 }).catch(err => {
     console.error('❌ Failed to connect to database:', err.message);
     // Don't exit for now, let server start for debugging

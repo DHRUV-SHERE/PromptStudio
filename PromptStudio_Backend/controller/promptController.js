@@ -1,15 +1,20 @@
 const aiService = require('../services/aiService');
 const Prompt = require('../models/Prompt');
 const User = require('../models/UserModel');
+const { logActivity } = require('../services/activityService');
+
+const VALID_CATEGORIES = ['creative', 'marketing', 'coding', 'storytelling', 'business'];
+const ENHANCEMENT_TYPES = ['detailed', 'concise', 'creative', 'professional', 'structured'];
+const escapeRegex = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // @desc    Generate AI prompt
 // @route   POST /api/prompts/generate
 // @access  Private
 const generatePrompt = async (req, res) => {
     try {
-        const { category, description, additionalDetails, customDetails } = req.body;
+        const { category, categoryLabel, description, additionalDetails, customDetails, targetModel } = req.body;
         const userId = req.userId;
-        
+
         // Validation
         if (!category || !description) {
             return res.status(400).json({
@@ -17,7 +22,14 @@ const generatePrompt = async (req, res) => {
                 message: 'Please provide category and description'
             });
         }
-        
+
+        if (description.length > 4000) {
+            return res.status(400).json({
+                success: false,
+                message: 'Description must be 4000 characters or fewer'
+            });
+        }
+
         if (description.trim().length < 5) {
             return res.status(400).json({
                 success: false,
@@ -42,49 +54,65 @@ const generatePrompt = async (req, res) => {
             });
         }
         
-        // Build structured input for AI
-        const structuredInput = {
-            category,
+        const safeCategory = VALID_CATEGORIES.includes(category) ? category : 'creative';
+        const target = aiService.getTargets().includes(targetModel) ? targetModel : 'any';
+        const details = Array.isArray(additionalDetails) ? additionalDetails : [];
+        const custom = Array.isArray(customDetails) ? customDetails : [];
+
+        // Generate with configured providers (admin order, e.g. Groq → Gemini → OpenAI → offline)
+        const aiResult = await aiService.generateStructuredPrompt({
+            category: safeCategory,
+            categoryLabel: categoryLabel || category,
             description,
-            additionalDetails: additionalDetails || [],
-            customDetails: customDetails || []
-        };
-        
-        // Generate prompt using AI with embedded template
-        const aiResult = await aiService.generateStructuredPrompt(structuredInput);
-        
-        // Save prompt to database
-        const promptData = {
+            additionalDetails: details,
+            customDetails: custom,
+            targetModel: target
+        });
+
+        const savedPrompt = await Prompt.create({
             user: userId,
             input: description,
             generatedPrompt: aiResult.prompt,
-            category: category,
+            category: safeCategory,
+            categoryLabel: categoryLabel || undefined,
+            targetModel: target,
             model: aiResult.model,
+            provider: aiResult.provider,
+            latencyMs: aiResult.latencyMs,
             tokens: aiResult.tokens || 0,
-            options: {
-                additionalDetails: additionalDetails || [],
-                customDetails: customDetails || []
-            }
-        };
-        
-        const savedPrompt = await Prompt.create(promptData);
-        
-        // Increment user's daily usage
+            options: { additionalDetails: details, customDetails: custom }
+        });
+
         await user.incrementDailyUsage();
-        
+
+        logActivity('prompt.generate', {
+            req,
+            message: `Generated a ${categoryLabel || safeCategory} prompt`,
+            meta: {
+                provider: aiResult.provider,
+                model: aiResult.model,
+                tokens: aiResult.tokens,
+                latencyMs: aiResult.latencyMs,
+                targetModel: target
+            }
+        });
+
         res.status(200).json({
             success: true,
-            message: 'Prompt generated successfully',
+            message: 'Prompt generated',
             data: {
                 id: savedPrompt._id,
                 generatedPrompt: aiResult.prompt,
-                category: category,
+                category: safeCategory,
+                categoryLabel: categoryLabel || safeCategory,
+                targetModel: target,
                 model: aiResult.model,
                 provider: aiResult.provider,
                 tokens: aiResult.tokens,
+                latencyMs: aiResult.latencyMs,
                 online: aiResult.online,
                 timestamp: aiResult.timestamp,
-                dailyUsage: `${user.dailyUsage.count + 1}/${user.promptLimit}`
+                dailyUsage: `${user.dailyUsage.count}/${user.promptLimit}`
             }
         });
         
@@ -157,34 +185,78 @@ const batchGeneratePrompts = async (req, res) => {
 // @access  Private
 const enhancePrompt = async (req, res) => {
     try {
-        const { prompt, enhancementType } = req.body;
-        
-        if (!prompt) {
+        const { prompt, enhancementType, targetModel, promptId } = req.body;
+
+        if (!prompt || !String(prompt).trim()) {
             return res.status(400).json({
                 success: false,
-                message: 'Please provide a prompt to enhance'
+                message: 'Please provide a prompt to refine'
             });
         }
-        
-        // Enhance the prompt
-        const enhancedResult = await aiService.enhancePrompt(
-            prompt,
-            enhancementType || 'detailed'
-        );
-        
+
+        const user = await User.findById(req.userId);
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+        if (!user.checkDailyLimit()) {
+            return res.status(429).json({
+                success: false,
+                message: 'Daily prompt limit reached. Try again tomorrow.'
+            });
+        }
+
+        const type = ENHANCEMENT_TYPES.includes(enhancementType) ? enhancementType : 'detailed';
+        const target = aiService.getTargets().includes(targetModel) ? targetModel : 'any';
+        const result = await aiService.enhancePrompt(String(prompt).slice(0, 8000), type, target);
+
+        if (!result.success) {
+            return res.status(503).json({ success: false, message: result.message });
+        }
+
+        // Save the refined version as a new history entry linked to the original
+        let original = null;
+        if (promptId) {
+            original = await Prompt.findOne({ _id: promptId, user: req.userId }).lean().catch(() => null);
+        }
+        const saved = await Prompt.create({
+            user: req.userId,
+            input: original?.input || String(prompt).slice(0, 4000),
+            generatedPrompt: result.enhanced,
+            category: original?.category || 'creative',
+            categoryLabel: original?.categoryLabel,
+            targetModel: target,
+            model: result.model,
+            provider: result.provider,
+            tokens: result.tokens || 0,
+            isEnhanced: true,
+            enhancementType: type,
+            originalPrompt: original?._id
+        });
+
+        await user.incrementDailyUsage();
+
+        logActivity('prompt.refine', {
+            req,
+            message: `Refined a prompt (${type})`,
+            meta: { provider: result.provider, model: result.model, tokens: result.tokens }
+        });
+
         res.status(200).json({
             success: true,
-            message: 'Prompt enhanced successfully',
+            message: 'Prompt refined',
             data: {
-                original: enhancedResult.original,
-                enhanced: enhancedResult.enhanced,
-                enhancementType: enhancedResult.enhancementType,
-                improvement: enhancedResult.improvement,
-                provider: enhancedResult.provider,
-                timestamp: enhancedResult.timestamp
+                id: saved._id,
+                original: result.original,
+                enhanced: result.enhanced,
+                enhancementType: type,
+                provider: result.provider,
+                model: result.model,
+                tokens: result.tokens,
+                dailyUsage: `${user.dailyUsage.count}/${user.promptLimit}`,
+                timestamp: result.timestamp
             }
         });
-        
+
     } catch (error) {
         console.error('Prompt enhancement error:', error);
         res.status(500).json({
@@ -195,25 +267,49 @@ const enhancePrompt = async (req, res) => {
     }
 };
 
+// @desc    Toggle favorite on a prompt
+// @route   PATCH /api/prompts/:id/favorite
+// @access  Private
+const toggleFavorite = async (req, res) => {
+    try {
+        const prompt = await Prompt.findOne({ _id: req.params.id, user: req.userId });
+        if (!prompt) {
+            return res.status(404).json({ success: false, message: 'Prompt not found' });
+        }
+        prompt.isFavorite = typeof req.body?.isFavorite === 'boolean' ? req.body.isFavorite : !prompt.isFavorite;
+        await prompt.save();
+        res.status(200).json({ success: true, data: { id: prompt._id, isFavorite: prompt.isFavorite } });
+    } catch (error) {
+        console.error('Toggle favorite error:', error);
+        res.status(500).json({ success: false, message: 'Failed to update favorite' });
+    }
+};
+
 // @desc    Get user's prompt history
 // @route   GET /api/prompts/history
 // @access  Private
 const getPromptHistory = async (req, res) => {
     try {
         const userId = req.userId;
-        const { page = 1, limit = 20, category, search } = req.query;
-        
+        const { page = 1, limit = 20, category, search, favorites } = req.query;
+
         // Build query
         const query = { user: userId };
-        
+
         if (category && category !== 'all') {
             query.category = category;
         }
-        
+
+        if (favorites === 'true') {
+            query.isFavorite = true;
+        }
+
         if (search) {
+            const safe = escapeRegex(String(search).slice(0, 100));
             query.$or = [
-                { input: { $regex: search, $options: 'i' } },
-                { generatedPrompt: { $regex: search, $options: 'i' } }
+                { input: { $regex: safe, $options: 'i' } },
+                { generatedPrompt: { $regex: safe, $options: 'i' } },
+                { categoryLabel: { $regex: safe, $options: 'i' } }
             ];
         }
         
@@ -233,7 +329,14 @@ const getPromptHistory = async (req, res) => {
         // Get user for stats
         const user = await User.findById(userId);
         const today = new Date().toISOString().split('T')[0];
-        
+        const [tokenAgg, favoriteCount] = await Promise.all([
+            Prompt.aggregate([
+                { $match: { user: user._id } },
+                { $group: { _id: null, total: { $sum: '$tokens' } } }
+            ]),
+            Prompt.countDocuments({ user: userId, isFavorite: true })
+        ]);
+
         // Calculate today's prompts
         const todaysPrompts = user.dailyUsage.date === today ? user.dailyUsage.count : 0;
         
@@ -250,7 +353,8 @@ const getPromptHistory = async (req, res) => {
                 stats: {
                     totalPrompts: user.promptCount,
                     todaysPrompts: todaysPrompts,
-                    totalTokens: 0, // Can be calculated if needed
+                    totalTokens: tokenAgg[0]?.total || 0,
+                    favorites: favoriteCount,
                     dailyLimit: user.promptLimit,
                     remainingToday: Math.max(0, user.promptLimit - todaysPrompts)
                 }
@@ -315,7 +419,8 @@ const getCategories = (req, res) => {
             success: true,
             data: {
                 categories: formattedCategories,
-                modelInfo: aiService.getModelInfo()
+                modelInfo: aiService.getModelInfo(),
+                targets: aiService.getTargets()
             }
         });
         
@@ -342,6 +447,10 @@ const deletePrompt = async (req, res) => {
             user: userId
         });
         
+        if (deletedPrompt) {
+            logActivity('prompt.delete', { req, message: 'Deleted a prompt' });
+        }
+
         if (!deletedPrompt) {
             return res.status(404).json({
                 success: false,
@@ -443,6 +552,7 @@ module.exports = {
     generatePrompt,
     batchGeneratePrompts,
     enhancePrompt,
+    toggleFavorite,
     getPromptHistory,
     getCategories,
     deletePrompt,

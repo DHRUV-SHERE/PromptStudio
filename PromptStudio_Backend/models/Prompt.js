@@ -12,7 +12,7 @@ const PromptSchema = new mongoose.Schema({
         required: true,
         trim: true,
         minlength: 3,
-        maxlength: 1000
+        maxlength: 4000
     },
     generatedPrompt: {
         type: String,
@@ -26,20 +26,36 @@ const PromptSchema = new mongoose.Schema({
         default: 'creative',
         index: true
     },
+    categoryLabel: {
+        type: String,
+        trim: true,
+        maxlength: 80
+    },
+    targetModel: {
+        type: String,
+        default: 'any'
+    },
     model: {
         type: String,
-        default: 'gemini-1.5-flash'
+        default: 'unknown'
+    },
+    provider: {
+        type: String,
+        default: 'unknown'
+    },
+    latencyMs: Number,
+    isFavorite: {
+        type: Boolean,
+        default: false,
+        index: true
     },
     tokens: {
         type: Number,
         default: 0
     },
     options: {
-        tone: String,
-        length: String,
-        format: String,
-        temperature: Number,
-        style: String
+        type: mongoose.Schema.Types.Mixed,
+        default: {}
     },
     isEnhanced: {
         type: Boolean,

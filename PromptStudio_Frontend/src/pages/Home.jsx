@@ -1,331 +1,445 @@
-import { Sparkles, Zap, Rocket, Image, Video, Code2, TrendingUp, Shield, Star, Clock, Pen, BarChart3, Smartphone, BookOpen, Layers } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import CategoryCard from "../components/CatrgoryCard";
+import {
+  Image,
+  PenLine,
+  Code,
+  Briefcase,
+  Clapperboard,
+  Share2,
+  Music,
+  Gamepad2,
+  GraduationCap,
+  Copy,
+  Star,
+  Search,
+} from "lucide-react";
 import { useAuth } from "../context/authContext";
 
-const Index = () => {
-  const { isAuthenticated } = useAuth();
+/* ------------------------------------------------------------------ */
+/* Hero demo data                                                      */
+/* ------------------------------------------------------------------ */
+
+const DEMOS = [
+  {
+    tab: "Social post",
+    category: "Social media",
+    icon: Share2,
+    idea: "a launch post for our new running shoe",
+    chips: ["LinkedIn", "Persuasive", "Amateur runners", "Target: ChatGPT"],
+    target: "ChatGPT",
+    prompt: `You are a social media copywriter for a performance footwear brand.
+
+Write a LinkedIn post announcing our new running shoe.
+Audience: amateur runners training for their first race.
+Tone: persuasive and confident, without hype words.
+
+Structure:
+1. Open with one line about a problem runners feel.
+2. Introduce the shoe and two concrete benefits.
+3. Close with a call to action and a [link] placeholder.
+
+Keep it under 180 words. Add three relevant hashtags.`,
+  },
+  {
+    tab: "Book cover",
+    category: "Image generation",
+    icon: Image,
+    idea: "a cozy reading nook for a children's book cover",
+    chips: ["Watercolor", "Warm light", "Portrait 2:3", "Target: Midjourney"],
+    target: "Midjourney",
+    prompt: `cozy reading nook tucked under a wooden staircase, a child curled up with a picture book, a sleeping cat on a cushion, soft watercolor illustration, warm golden lamp light, muted earthy palette, gentle paper texture, children's book cover composition, open space at the top for a title --ar 2:3 --style raw`,
+  },
+  {
+    tab: "Python function",
+    category: "Code generation",
+    icon: Code,
+    idea: "a function that removes duplicate users from a list",
+    chips: ["Python", "Commented", "Include tests", "Target: Claude"],
+    target: "Claude",
+    prompt: `Write a Python function dedupe_users(users) that removes duplicate user records.
+
+- Each user is a dict with id, email and created_at.
+- Two users are duplicates when their emails match, ignoring case and surrounding spaces.
+- Keep the record with the earliest created_at.
+- Preserve the original order of the remaining users.
+
+Comment each step briefly. Then add pytest tests for empty input, mixed-case emails and identical timestamps.`,
+  },
+];
+
+const CHIP_DELAY = 600;
+const TYPE_DELAY = 18;
+const TYPE_STEP = 3;
+const HOLD_DELAY = 4200;
+
+const usePrefersReducedMotion = () => {
+  const [reduced, setReduced] = useState(
+    () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!mq) return undefined;
+    const onChange = (e) => setReduced(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
+  return reduced;
+};
+
+const PromptAssemblyDemo = () => {
+  const reduced = usePrefersReducedMotion();
+  const [index, setIndex] = useState(0);
+  const [selected, setSelected] = useState(0);
+  const [typed, setTyped] = useState(0);
+
+  const demo = DEMOS[index];
+  const total = demo.prompt.length;
+  const showAll = reduced;
+  const chipsOn = showAll ? demo.chips.length : selected;
+  const chars = showAll ? total : typed;
+  const typing = !showAll && selected >= demo.chips.length && typed < total;
+  const done = showAll || typed >= total;
+
+  useEffect(() => {
+    if (reduced) return undefined;
+    let id;
+    if (selected < demo.chips.length) {
+      id = setTimeout(() => setSelected((n) => n + 1), selected === 0 ? 900 : CHIP_DELAY);
+    } else if (typed < total) {
+      id = setTimeout(() => setTyped((n) => Math.min(total, n + TYPE_STEP)), TYPE_DELAY);
+    } else {
+      id = setTimeout(() => {
+        setIndex((i) => (i + 1) % DEMOS.length);
+        setSelected(0);
+        setTyped(0);
+      }, HOLD_DELAY);
+    }
+    return () => clearTimeout(id);
+  }, [reduced, selected, typed, total, demo.chips.length]);
+
+  const pick = (i) => {
+    setIndex(i);
+    setSelected(0);
+    setTyped(0);
+  };
+
+  const status = done ? "Ready to copy" : typing ? "Writing prompt" : "Choosing options";
+  const Icon = demo.icon;
 
   return (
-    <div className="min-h-screen bg-background bg-particles">
-      
-      {/* Hero Section */}
-      <section className="relative container mx-auto px-4 pt-20 pb-32 text-center overflow-hidden">
-        {/* Background Effects */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] gradient-hero opacity-50 blur-3xl" />
-        <div className="absolute top-20 left-10 w-32 h-32 bg-primary/20 rounded-full blur-3xl animate-float" />
-        <div className="absolute top-40 right-20 w-40 h-40 bg-accent/20 rounded-full blur-3xl animate-float" style={{ animationDelay: "2s" }} />
-        
-        <div className="relative max-w-5xl mx-auto space-y-8">
-          <div className="inline-block animate-fade-in" style={{ animationDelay: "0.1s" }}>
-            <div className="flex items-center gap-2 px-5 py-2.5 rounded-full glass border-primary/30 animate-pulse-glow">
-              <Sparkles className="h-4 w-4 text-primary" />
-              <span className="text-sm font-medium text-foreground">AI-Powered Prompt Generation</span>
-            </div>
-          </div>
-          
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold leading-tight animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            Generate Perfect{" "}
-            <span className="text-primary dark:text-accent">
-              AI Prompts
-            </span>
-            <br />
-            <span className="text-foreground">Instantly</span>
-          </h1>
-          
-          <p className="text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto animate-fade-in" style={{ animationDelay: "0.3s" }}>
-            Select your category → Customize options → Get an optimized prompt ready to use with any AI tool
-          </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-6 animate-fade-in" style={{ animationDelay: "0.4s" }}>
-            <Link to={isAuthenticated ? "/generator" : "/signup"}>
-              <button className="gradient-primary glow-primary hover:scale-105 transition-all duration-300 text-lg h-14 px-8 font-semibold shine rounded-lg flex items-center">
-                <Zap className="mr-2 h-5 w-5 text-primary-foreground" />
-                <span className="text-primary-foreground">{isAuthenticated ? "Start Generating" : "Get Started Free"}</span>
-              </button>
-            </Link>
-            <a href="#categories">
-              <button className="text-lg h-14 px-8 font-semibold hover:scale-105 transition-all duration-300 border border-primary/30 hover:border-primary/60 hover:bg-primary/10 rounded-lg flex items-center">
-                <Rocket className="mr-2 h-5 w-5 text-foreground" />
-                <span className="text-foreground">Explore Categories</span>
-              </button>
-            </a>
+    <div className="rounded-xl border border-border bg-surface-sunken bg-dotgrid p-3 sm:p-5">
+      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Example prompts">
+        {DEMOS.map((d, i) => (
+          <button
+            key={d.tab}
+            type="button"
+            onClick={() => pick(i)}
+            aria-pressed={i === index}
+            className={`btn btn-sm ${i === index ? "bg-surface text-foreground border border-border shadow-xs" : "btn-ghost"}`}
+          >
+            {d.tab}
+          </button>
+        ))}
+      </div>
+
+      <div className="panel shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+          <span className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
+            <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            {demo.category}
+          </span>
+          <span className="text-xs text-muted-foreground" aria-hidden="true">
+            {status}
+          </span>
+        </div>
+
+        <div className="space-y-4 p-4" aria-hidden="true">
+          <div>
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">Your idea</p>
+            <p className="rounded-md border border-input bg-surface px-3 py-2 text-sm text-foreground">{demo.idea}</p>
           </div>
 
-          {/* Trust badges */}
-          <div className="flex flex-wrap justify-center items-center gap-6 pt-8 animate-fade-in" style={{ animationDelay: "0.5s" }}>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Shield className="h-4 w-4 text-primary" />
-              <span className="text-sm">100% Free</span>
+          <div>
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">Options</p>
+            <div className="flex flex-wrap gap-1.5">
+              {demo.chips.map((c, i) => (
+                <span key={c} className={`chip h-7 px-2.5 text-xs ${i < chipsOn ? "chip-active" : "text-muted-foreground"}`}>
+                  {c}
+                </span>
+              ))}
             </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Clock className="h-4 w-4 text-accent" />
-              <span className="text-sm">Instant Results</span>
+          </div>
+
+          <div className="rounded-md border border-border bg-surface-sunken">
+            <div className="flex items-center justify-between border-b border-border px-3 py-2">
+              <span className="text-xs font-medium text-muted-foreground">Optimized for {demo.target}</span>
+              <Copy className={`h-3.5 w-3.5 ${done ? "text-foreground" : "text-muted-foreground/50"}`} />
             </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <Star className="h-4 w-4 text-primary" />
-              <span className="text-sm">No AI Experience Needed</span>
+            {/* All prompts are stacked invisibly so the sheet keeps one height across examples */}
+            <div className="grid px-3 py-3">
+              {DEMOS.map((d) => (
+                <p key={d.tab} className="prompt-text invisible col-start-1 row-start-1 text-xs sm:text-[0.8125rem]">
+                  {d.prompt}
+                </p>
+              ))}
+              <p className="prompt-text col-start-1 row-start-1 text-xs sm:text-[0.8125rem]">
+                {demo.prompt.slice(0, chars)}
+                {!showAll && (
+                  <span className="ml-px inline-block h-[1.1em] w-[2px] translate-y-[0.2em] bg-primary animate-caret" />
+                )}
+              </p>
             </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Stats Section */}
-      <section className="container mx-auto px-4 py-12">
-        <div className="max-w-5xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {[
-            { value: "10K+", label: "Prompts Generated", delay: "0.1s" },
-            { value: "9+", label: "Categories", delay: "0.2s" },
-            { value: "99%", label: "User Satisfaction", delay: "0.3s" },
-            { value: "Free", label: "To Use", delay: "0.4s" },
-          ].map((stat, i) => (
-            <div 
-              key={i} 
-              className="text-center p-6 glass rounded-2xl border-gradient hover-lift animate-fade-in-up"
-              style={{ animationDelay: stat.delay }}
-            >
-              <div className="text-3xl md:text-4xl font-bold text-primary">
-                {stat.value}
-              </div>
-              <div className="text-sm text-muted-foreground mt-2">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <p className="sr-only" aria-live="off">
+        Example: the idea “{demo.idea}” with the options {demo.chips.join(", ")} becomes this prompt: {demo.prompt}
+      </p>
+    </div>
+  );
+};
 
-      {/* Features Section */}
-      <section id="categories" className="container mx-auto px-4 py-20">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 animate-fade-in" style={{ animationDelay: "0.1s" }}>
-            <span className="text-foreground">Choose Your </span>
-            <span className="text-primary dark:text-accent">Prompt Category</span>
-          </h2>
-          <p className="text-muted-foreground text-lg md:text-xl animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            Specialized prompt generators for every creative need
-          </p>
-        </div>
+/* ------------------------------------------------------------------ */
+/* Page content                                                        */
+/* ------------------------------------------------------------------ */
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          <CategoryCard
-            title="Image Generation"
-            description="Create stunning visuals with AI. Perfect for DALL-E, Midjourney, Stable Diffusion."
-            icon={Image}
-            delay="0.1s"
-          />
-          <CategoryCard
-            title="Content Writing"
-            description="Generate high-quality articles, blog posts, and creative stories instantly."
-            icon={Pen}
-            delay="0.2s"
-          />
-          <CategoryCard
-            title="Code Generation"
-            description="Write better code faster with AI-optimized programming prompts."
-            icon={Code2}
-            delay="0.3s"
-          />
-          <CategoryCard
-            title="Business & Marketing"
-            description="Create compelling marketing strategies and business content with AI."
-            icon={BarChart3}
-            delay="0.4s"
-          />
-          <CategoryCard
-            title="Social Media"
-            description="Optimize your social presence with engaging post ideas and captions."
-            icon={Smartphone}
-            delay="0.5s"
-          />
-          <CategoryCard
-            title="Education & Learning"
-            description="Create lesson plans, study guides, and educational materials effortlessly."
-            icon={BookOpen}
-            delay="0.6s"
-          />
-        </div>
-        
-        <div className="text-center mt-12">
-          <Link to="/generator">
-            <button className="text-primary hover:text-accent font-medium flex items-center gap-2 mx-auto group transition-all">
-              View All 9+ Categories
-              <Layers className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </button>
-          </Link>
-        </div>
-      </section>
+const CATEGORIES = [
+  { icon: Image, name: "Image generation", desc: "Scenes, styles and parameters for Midjourney, DALL·E and Stable Diffusion." },
+  { icon: PenLine, name: "Content writing", desc: "Articles, newsletters and product copy with a set tone and length." },
+  { icon: Code, name: "Code generation", desc: "Functions, refactors and reviews with clear inputs, outputs and tests." },
+  { icon: Briefcase, name: "Business & marketing", desc: "Campaign briefs, emails, positioning and sales pages." },
+  { icon: Clapperboard, name: "Video creation", desc: "Shot descriptions and scripts for text-to-video models." },
+  { icon: Share2, name: "Social media", desc: "Posts and threads shaped for each platform's format." },
+  { icon: Music, name: "Music & audio", desc: "Lyrics, song structure and sound design briefs." },
+  { icon: Gamepad2, name: "Game development", desc: "Characters, mechanics, levels and in-game dialogue." },
+  { icon: GraduationCap, name: "Education & learning", desc: "Lesson plans, explanations and practice questions." },
+];
 
-      {/* How It Works */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
-            <span className="text-foreground">How to Use </span>
-            <span className="text-primary dark:text-accent">PromptStudio</span>
-          </h2>
-          <p className="text-lg text-muted-foreground">
-            Generate perfect AI prompts in 3 simple steps - no technical knowledge required!
-          </p>
-        </div>
+const STEPS = [
+  {
+    title: "Describe what you need",
+    body: "Pick a category and write the idea the way you would say it out loud. One sentence is enough.",
+  },
+  {
+    title: "Choose options and a target tool",
+    body: "Tap the chips that matter: tone, format, audience, style. Then choose where the prompt will be used.",
+  },
+  {
+    title: "Copy, refine and keep it",
+    body: "Copy the prompt into your tool, refine it in one click if needed, and find it later in your library.",
+  },
+];
 
-        <div className="max-w-6xl mx-auto">
-          {/* Step by step guide */}
-          <div className="grid md:grid-cols-3 gap-8 mb-12">
-            {[
-              { 
-                step: "1", 
-                title: "Choose What You Want to Create", 
-                desc: "Pick from 9+ categories like Images, Content, Code, or Business. Each category is designed for specific AI tools.", 
-                icon: Layers,
-                example: "Example: Select 'Image Generation' for Midjourney prompts"
-              },
-              { 
-                step: "2", 
-                title: "Describe Your Idea", 
-                desc: "Simply write what you want in plain English. Add details like style, colors, or target audience using our simple dropdown menus.", 
-                icon: Sparkles,
-                example: "Example: 'A sunset over mountains in watercolor style'"
-              },
-              { 
-                step: "3", 
-                title: "Copy & Use Anywhere", 
-                desc: "Get your optimized prompt instantly. Copy it and paste directly into ChatGPT, Claude, Midjourney, or any AI tool. It's ready to use!", 
-                icon: Zap,
-                example: "Works with: ChatGPT, Claude, Gemini, Midjourney, DALL-E"
-              },
-            ].map((item, i) => (
-              <div 
-                key={i} 
-                className="relative text-center p-8 glass rounded-2xl border-gradient hover-lift"
-              >
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-10 h-10 rounded-full gradient-primary flex items-center justify-center text-lg font-bold text-white glow-primary">
-                  {item.step}
-                </div>
-                <div className="w-16 h-16 mx-auto mb-6 mt-4 rounded-2xl bg-primary/10 flex items-center justify-center">
-                  <item.icon className="h-8 w-8 text-primary" />
-                </div>
-                <h3 className="text-xl font-semibold mb-3 text-foreground">{item.title}</h3>
-                <p className="text-muted-foreground mb-4">{item.desc}</p>
-                <div className="text-xs text-primary bg-primary/10 rounded-lg p-2">
-                  {item.example}
-                </div>
-              </div>
-            ))}
-          </div>
+const REFINE_OPTIONS = ["More detailed", "More concise", "More professional", "More creative", "More structured"];
 
-          {/* Visual example */}
-          <div className="glass rounded-3xl p-8 border-gradient">
-            <h3 className="text-2xl font-bold text-center mb-8 text-foreground">See It In Action</h3>
-            <div className="grid md:grid-cols-2 gap-8 items-center">
-              <div>
-                <h4 className="text-lg font-semibold mb-4 text-primary">What You Type:</h4>
-                <div className="bg-background border border-border/70 rounded-xl p-4 mb-4">
-                  <p className="text-sm text-muted-foreground mb-2">Category: Image Generation</p>
-                  <p className="text-foreground">"A cozy coffee shop interior with warm lighting"</p>
-                  <p className="text-sm text-muted-foreground mt-2">Style: Realistic • Colors: Warm Tones</p>
-                </div>
-              </div>
-              <div>
-                <h4 className="text-lg font-semibold mb-4 text-primary">What You Get:</h4>
-                <div className="bg-secondary border border-border rounded-xl p-4">
-                  <p className="text-sm text-foreground font-mono leading-relaxed">
-                    "Create a photorealistic image of a cozy coffee shop interior with warm, ambient lighting. Include comfortable seating, wooden furniture, soft warm color palette with browns and golds, steam rising from coffee cups, and a welcoming atmosphere. High resolution, professional photography style."
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="text-center mt-6">
-              <p className="text-sm text-muted-foreground mb-4 flex items-center justify-center gap-1"><Sparkles className="h-4 w-4" /> Perfect for pasting into Midjourney, DALL-E, or any image AI!</p>
-              <Link to="/generator">
-                <button className="gradient-primary text-white px-6 py-3 rounded-xl font-semibold hover:scale-105 transition-all">
-                  Try It Yourself →
-                </button>
+const LIBRARY_ROWS = [
+  { title: "Running shoe launch post", category: "Social media", fav: true },
+  { title: "Reading nook book cover", category: "Image generation", fav: false },
+  { title: "Dedupe users function", category: "Code generation", fav: true },
+];
+
+const SectionHeading = ({ id, title, children }) => (
+  <div className="max-w-2xl">
+    <h2 id={id} className="text-2xl sm:text-3xl">
+      {title}
+    </h2>
+    {children && <p className="mt-3 text-base text-muted-foreground">{children}</p>}
+  </div>
+);
+
+const Home = () => {
+  const { isAuthenticated } = useAuth();
+  const primaryCta = isAuthenticated
+    ? { to: "/generator", label: "Start writing a prompt" }
+    : { to: "/signup", label: "Create free account" };
+
+  return (
+    <div className="overflow-x-clip">
+      {/* Hero */}
+      <section className="border-b border-border" aria-labelledby="hero-title">
+        <div className="container grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16 lg:py-24">
+          <div className="max-w-xl">
+            <h1 id="hero-title" className="text-3xl sm:text-4xl lg:text-5xl">
+              Turn a rough idea into a prompt the model actually follows.
+            </h1>
+            <p className="mt-5 text-lg text-muted-foreground">
+              Describe what you want, pick a few options and the tool you use, and PromptStudio writes a structured
+              prompt ready to paste.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link to={primaryCta.to} className="btn btn-primary btn-lg">
+                {primaryCta.label}
               </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Why Choose Us */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="max-w-6xl mx-auto glass rounded-3xl p-8 md:p-12 border-gradient">
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-4xl md:text-5xl font-bold mb-8">
-                <span className="text-foreground">Why Choose </span>
-                <span className="text-primary dark:text-accent">PromptStudio?</span>
-              </h2>
-              <div className="space-y-5">
-                {[
-                  { text: "No technical knowledge required - anyone can use it", icon: Shield },
-                  { text: "Works with ALL AI tools (ChatGPT, Claude, Midjourney, etc.)", icon: Rocket },
-                  { text: "Get better results from AI with optimized prompts", icon: Sparkles },
-                  { text: "Save time by using our pre-built categories and options", icon: Clock },
-                  { text: "100% free to use for all your creative projects", icon: Star }
-                ].map((feature, i) => (
-                  <div key={i} className="flex items-center gap-4 group">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-                      <feature.icon className="h-5 w-5 text-primary" />
-                    </div>
-                    <span className="text-lg text-foreground font-medium">{feature.text}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-10">
-                <Link to="/signup">
-                  <button className="gradient-primary text-white px-8 py-4 rounded-xl font-bold text-lg hover:scale-105 transition-all shadow-lg glow-primary">
-                    Create Your Free Account
-                  </button>
+              {isAuthenticated ? (
+                <Link to="/history" className="btn btn-secondary btn-lg">
+                  Open your library
                 </Link>
-              </div>
+              ) : (
+                <a href="#how-it-works" className="btn btn-secondary btn-lg">
+                  See how it works
+                </a>
+              )}
             </div>
-            <div className="relative">
-              <div className="w-full h-[400px] rounded-2xl overflow-hidden glass border-gradient rotate-2 hover:rotate-0 transition-all duration-500">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                  <Zap className="w-32 h-32 text-primary animate-pulse-glow" />
-                </div>
+            <p className="mt-6 text-sm text-muted-foreground">
+              Works with ChatGPT, Claude, Gemini, Midjourney, DALL·E, Stable Diffusion and video models.
+            </p>
+          </div>
+
+          <PromptAssemblyDemo />
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section className="container py-16 sm:py-20" aria-labelledby="categories-title">
+        <SectionHeading id="categories-title" title="Nine kinds of prompt, each with its own options">
+          Every category asks for the details that matter for that kind of work, so you are not starting from a blank
+          box.
+        </SectionHeading>
+        <ul className="mt-10 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+          {CATEGORIES.map(({ icon: Icon, name, desc }) => (
+            <li key={name} className="flex gap-3 bg-surface p-4 sm:p-5">
+              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <div>
+                <h3 className="text-base font-medium">{name}</h3>
+                <p className="mt-0.5 text-sm text-muted-foreground">{desc}</p>
               </div>
-              {/* Floating badges */}
-              <div className="absolute -top-6 -right-6 glass p-4 rounded-2xl border-gradient animate-float shadow-xl">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-green-500" />
-                  <span className="text-sm font-bold">10,000+ Users</span>
-                </div>
-              </div>
-              <div className="absolute -bottom-6 -left-6 glass p-4 rounded-2xl border-gradient animate-float shadow-xl" style={{ animationDelay: "1.5s" }}>
-                <div className="flex items-center gap-2">
-                  <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
-                  <span className="text-sm font-bold">Top Rated AI Tool</span>
-                </div>
-              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* How it works */}
+      <section id="how-it-works" className="scroll-mt-20 border-y border-border bg-surface" aria-labelledby="how-title">
+        <div className="container py-16 sm:py-20">
+          <SectionHeading id="how-title" title="How it works" />
+          <ol className="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="border-t border-border pt-5">
+                <span className="font-mono text-sm text-muted-foreground">{i + 1}</span>
+                <h3 className="mt-2 text-lg">{s.title}</h3>
+                <p className="mt-2 text-muted-foreground">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section className="container space-y-20 py-16 sm:py-20" aria-label="Features">
+        {/* Target tailoring */}
+        <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-16">
+          <div className="max-w-lg">
+            <h2 className="text-2xl sm:text-3xl">Written for the tool you paste into</h2>
+            <p className="mt-3 text-muted-foreground">
+              Midjourney reads comma-separated descriptors and parameters. DALL·E prefers plain sentences. Chat models do
+              better with a role, a task and a clear output format. Choose a target and the prompt follows its
+              conventions.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <figure className="panel p-4">
+              <figcaption className="mb-2 text-xs font-medium text-muted-foreground">For Midjourney</figcaption>
+              <p className="prompt-text text-xs">
+                lighthouse on a basalt cliff at dusk, storm clouds breaking, cinematic wide shot, cold blue and amber
+                light, 35mm film grain --ar 16:9 --style raw
+              </p>
+            </figure>
+            <figure className="panel p-4">
+              <figcaption className="mb-2 text-xs font-medium text-muted-foreground">For DALL·E</figcaption>
+              <p className="prompt-text text-xs">
+                A wide cinematic photo of a lighthouse on a dark basalt cliff at dusk. Storm clouds are breaking apart,
+                with cold blue light in the sky and warm amber light from the lamp. Subtle 35mm film grain.
+              </p>
+            </figure>
+          </div>
+        </div>
+
+        {/* Refine */}
+        <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-16">
+          <div className="max-w-lg">
+            <h2 className="text-2xl sm:text-3xl">Refine without starting over</h2>
+            <p className="mt-3 text-muted-foreground">
+              If a prompt is close but not right, pick a direction and PromptStudio rewrites it while keeping every
+              requirement you set.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-1.5" aria-label="Refine options">
+              {REFINE_OPTIONS.map((o) => (
+                <li key={o} className={`chip h-7 px-2.5 text-xs ${o === "More structured" ? "chip-active" : ""}`}>
+                  {o}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="panel divide-y divide-border">
+            <div className="p-4">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Before</p>
+              <p className="prompt-text text-xs">Write an email asking customers to review our app.</p>
             </div>
+            <div className="p-4">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">After “More structured”</p>
+              <p className="prompt-text text-xs">{`Role: customer success writer for a mobile budgeting app.
+Task: write an email asking active users to leave an App Store review.
+Constraints: under 120 words, friendly, no discount offers.
+Output: subject line, then body, then one-line sign-off.`}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Library */}
+        <div className="grid items-start gap-8 lg:grid-cols-2 lg:gap-16">
+          <div className="max-w-lg">
+            <h2 className="text-2xl sm:text-3xl">Every prompt saved to your library</h2>
+            <p className="mt-3 text-muted-foreground">
+              Prompts you generate are saved to your account automatically. Search them, star the ones you reuse, and
+              press <span className="kbd">Ctrl</span> <span className="kbd">K</span> to jump to any page without
+              reaching for the mouse.
+            </p>
+          </div>
+          <div className="panel overflow-hidden">
+            <div className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-sm text-muted-foreground">
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span>Search your prompts</span>
+            </div>
+            <ul className="divide-y divide-border">
+              {LIBRARY_ROWS.map((r) => (
+                <li key={r.title} className="flex items-center justify-between gap-3 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">{r.title}</p>
+                    <p className="text-xs text-muted-foreground">{r.category}</p>
+                  </div>
+                  <Star
+                    className={`h-4 w-4 shrink-0 ${r.fav ? "fill-warning text-warning" : "text-muted-foreground/60"}`}
+                    aria-label={r.fav ? "Favorite" : "Not a favorite"}
+                  />
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="container mx-auto px-4 py-20 text-center">
-        <div className="max-w-4xl mx-auto space-y-8">
-          <h2 className="text-4xl md:text-6xl font-bold text-foreground">
-            Ready to Unlock the Full Power of <span className="text-primary">AI?</span>
-          </h2>
-          <p className="text-xl text-muted-foreground">
-            Join thousands of creators using PromptStudio to generate perfect prompts.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/signup">
-              <button className="w-full sm:w-auto gradient-primary text-white px-10 py-5 rounded-2xl font-bold text-xl hover:scale-105 transition-all shadow-xl glow-primary">
-                Get Started for Free
-              </button>
-            </Link>
-            <Link to="/about">
-              <button className="w-full sm:w-auto glass text-foreground px-10 py-5 rounded-2xl font-bold text-xl hover:bg-secondary/50 transition-all border border-border">
-                Learn More
-              </button>
-            </Link>
+      {/* Closing CTA */}
+      <section className="container pb-20" aria-labelledby="cta-title">
+        <div className="panel flex flex-col items-start gap-6 p-6 sm:p-10 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-xl">
+            <h2 id="cta-title" className="text-2xl">
+              Write your next prompt with PromptStudio
+            </h2>
+            <p className="mt-2 text-muted-foreground">
+              {isAuthenticated
+                ? "Pick a category and describe what you need."
+                : "It's free. Create an account to save your prompts and come back to them later."}
+            </p>
           </div>
+          <Link to={primaryCta.to} className="btn btn-primary btn-lg shrink-0">
+            {primaryCta.label}
+          </Link>
         </div>
       </section>
     </div>
   );
 };
 
-export default Index;
+export default Home;

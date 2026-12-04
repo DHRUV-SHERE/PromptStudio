@@ -1,10 +1,15 @@
 import axios from 'axios';
 
+// API base URL: VITE_API_URL wins, otherwise localhost in dev and Render in production
+export const API_BASE_URL =
+    import.meta.env.VITE_API_URL ||
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+        ? 'http://localhost:5000/api'
+        : 'https://promptstudio-vqbn.onrender.com/api');
+
 // Create axios instance
 const api = axios.create({
-    baseURL: window.location.hostname.includes('localhost') 
-        ? 'http://localhost:5000/api'  // Local backend
-        : 'https://promptstudio-vqbn.onrender.com/api',
+    baseURL: API_BASE_URL,
     withCredentials: true,
     headers: {
         'Content-Type': 'application/json',
@@ -84,9 +89,7 @@ api.interceptors.response.use(
                 
                 // Use a separate axios instance for refresh to avoid interceptors
                 const refreshAxios = axios.create({
-                    baseURL: window.location.hostname.includes('localhost') 
-                        ? 'http://localhost:5000/api'  // Local backend
-                        : 'https://promptstudio-vqbn.onrender.com/api',
+                    baseURL: API_BASE_URL,
                     withCredentials: true,
                     headers: {
                         'Content-Type': 'application/json'
@@ -125,7 +128,7 @@ api.interceptors.response.use(
                 
                 // Only redirect if not already on login page
                 if (!window.location.pathname.includes('/login') && 
-                    !window.location.pathname.includes('/register')) {
+                    !window.location.pathname.includes('/signup')) {
                     window.location.href = '/login';
                 }
                 
@@ -209,7 +212,37 @@ export const authAPI = {
     getDailyUsage: async () => {
         const response = await api.get('/prompts/usage');
         return response.data;
+    },
+
+    refinePrompt: async ({ prompt, enhancementType, targetModel, promptId }) => {
+        const response = await api.post('/prompts/enhance', { prompt, enhancementType, targetModel, promptId });
+        return response.data;
+    },
+
+    toggleFavorite: async (promptId, isFavorite) => {
+        const response = await api.patch(`/prompts/${promptId}/favorite`, typeof isFavorite === 'boolean' ? { isFavorite } : {});
+        return response.data;
+    },
+
+    getStatus: async () => {
+        const response = await api.get('/status');
+        return response.data;
     }
+};
+
+// Admin API (requires role=admin)
+export const adminAPI = {
+    getOverview: async () => (await api.get('/admin/overview')).data,
+    getActivity: async (params = {}) => (await api.get('/admin/activity', { params })).data,
+    getUsers: async (params = {}) => (await api.get('/admin/users', { params })).data,
+    updateUser: async (id, changes) => (await api.patch(`/admin/users/${id}`, changes)).data,
+    getPrompts: async (params = {}) => (await api.get('/admin/prompts', { params })).data,
+    getSettings: async () => (await api.get('/admin/settings')).data,
+    updateSettings: async (payload) => (await api.put('/admin/settings', payload)).data,
+    testProvider: async (provider) => (await api.post('/admin/settings/test', { provider })).data,
+    testEmail: async (to) => (await api.post('/admin/settings/test-email', to ? { to } : {})).data,
+    getContacts: async (params = {}) => (await api.get('/contact', { params })).data,
+    updateContact: async (id, changes) => (await api.put(`/contact/${id}`, changes)).data
 };
 
 // Helper function to set up proactive refresh

@@ -1,24 +1,16 @@
 const Contact = require('../models/Contact');
-const nodemailer = require('nodemailer');
+const emailService = require('../services/emailService');
+const templates = require('../services/emailTemplates');
+const { logActivity } = require('../services/activityService');
 
-// Create transporter with Render.com-friendly settings
-const createTransporter = () => {
-    return nodemailer.createTransport({
-        host: process.env.SMTP_HOST || 'smtp.gmail.com',
-        port: parseInt(process.env.SMTP_PORT) || 587,
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: {
-            user: process.env.EMAIL_USER,
-            pass: process.env.EMAIL_PASS
-        },
-        // Render.com specific settings
-        connectionTimeout: 10000, // 10 seconds
-        socketTimeout: 15000, // 15 seconds
-        greetingTimeout: 5000, // 5 seconds
-        tls: {
-            rejectUnauthorized: false // Required for Render.com
-        }
-    });
+// Send without blocking the request; failures are logged to the console and the admin activity feed.
+const sendInBackground = (label, message) => {
+    emailService.send(message)
+        .then(() => console.log(`✅ ${label} email sent`))
+        .catch((error) => {
+            console.error(`❌ ${label} email failed:`, error.message);
+            logActivity('system.email_failed', { message: `${label} email failed`, meta: { error: error.message } });
+        });
 };
 
 // @desc    Submit contact form
@@ -63,17 +55,13 @@ const submitContactForm = async (req, res) => {
             userAgent: req.headers['user-agent'] || 'Unknown'
         });
 
+        logActivity('contact.submit', { req, message: `Contact message from ${name}`, meta: { subject } });
+
         console.log(`📧 Contact form submitted by ${name} (${email})`);
 
-        // Send confirmation email to user (non-blocking)
-        sendConfirmationEmail(email, name, subject).catch(error => {
-            console.error('Confirmation email failed:', error.message);
-        });
-
-        // Send notification to admin (non-blocking)
-        sendAdminNotification(contact).catch(error => {
-            console.error('Admin notification failed:', error.message);
-        });
+        // Emails are sent in the background via Brevo
+        sendConfirmationEmail(email, name, subject);
+        sendAdminNotification(contact);
 
         res.status(201).json({
             success: true,
@@ -130,11 +118,12 @@ const getContactSubmissions = async (req, res) => {
         
         // Search by name, email, or subject
         if (search) {
+            const safe = String(search).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             query.$or = [
-                { name: { $regex: search, $options: 'i' } },
-                { email: { $regex: search, $options: 'i' } },
-                { subject: { $regex: search, $options: 'i' } },
-                { message: { $regex: search, $options: 'i' } }
+                { name: { $regex: safe, $options: 'i' } },
+                { email: { $regex: safe, $options: 'i' } },
+                { subject: { $regex: safe, $options: 'i' } },
+                { message: { $regex: safe, $options: 'i' } }
             ];
         }
         
@@ -149,8 +138,8 @@ const getContactSubmissions = async (req, res) => {
             }
         }
         
-        const pageNum = parseInt(page);
-        const limitNum = parseInt(limit);
+        const pageNum = Math.max(1, parseInt(page, 10) || 1);
+        const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
         const skip = (pageNum - 1) * limitNum;
         
         // Execute queries in parallel for better performance
@@ -223,7 +212,7 @@ const updateContactStatus = async (req, res) => {
     try {
         const { status, replyMessage, notes } = req.body;
         const { id } = req.params;
-        const userId = req.user?.id || 'system';
+        const userId = req.userId;
         
         const contact = await Contact.findById(id);
         
@@ -234,21 +223,40 @@ const updateContactStatus = async (req, res) => {
             });
         }
         
-        // Update status if provided
+        // Replying sends an email first; the status only changes if Brevo accepted it
+        let emailSent = false;
+        if (status === 'replied' && typeof replyMessage === 'string' && replyMessage.trim()) {
+            if (replyMessage.length > 10000) {
+                return res.status(400).json({ success: false, message: 'Reply must be 10,000 characters or fewer' });
+            }
+            try {
+                const t = templates.contactReply({
+                    name: contact.name,
+                    replyMessage: replyMessage.trim(),
+                    originalSubject: contact.subject
+                });
+                await emailService.send({
+                    to: { email: contact.email, name: contact.name },
+                    ...t,
+                    senderName: 'PromptStudio Support',
+                    replyTo: emailService.config.notifyEmail ? { email: emailService.config.notifyEmail } : undefined
+                });
+                emailSent = true;
+            } catch (error) {
+                logActivity('system.email_failed', { req, message: 'Reply email failed', meta: { error: error.message } });
+                return res.status(502).json({
+                    success: false,
+                    message: `The reply wasn't sent: ${error.message}. Check the email settings in the admin console.`
+                });
+            }
+            contact.repliedAt = new Date();
+            contact.repliedBy = userId;
+            contact.replyMessage = replyMessage.trim();
+        }
+
         if (status && ['pending', 'read', 'replied', 'closed'].includes(status)) {
             contact.status = status;
             contact.updatedBy = userId;
-            
-            // If replying, set reply info
-            if (status === 'replied' && replyMessage) {
-                contact.repliedAt = new Date();
-                contact.repliedBy = userId;
-                contact.replyMessage = replyMessage;
-                
-                // Send reply email to user (non-blocking)
-                sendReplyEmail(contact.email, contact.name, replyMessage, contact.subject)
-                    .catch(error => console.error('Reply email failed:', error.message));
-            }
         }
         
         // Add notes if provided
@@ -260,7 +268,8 @@ const updateContactStatus = async (req, res) => {
         
         res.status(200).json({
             success: true,
-            message: 'Contact updated successfully',
+            message: emailSent ? `Reply sent to ${contact.email}` : 'Contact updated successfully',
+            emailSent,
             data: contact
         });
         
@@ -291,7 +300,7 @@ const archiveContact = async (req, res) => {
         
         contact.isArchived = true;
         contact.archivedAt = new Date();
-        contact.archivedBy = req.user?.id || 'system';
+        contact.archivedBy = req.userId;
         await contact.save();
         
         res.status(200).json({
@@ -375,211 +384,21 @@ const getContactStats = async (req, res) => {
 
 // Email Functions
 
-const sendConfirmationEmail = async (toEmail, name, subject) => {
-    const transporter = createTransporter();
-    
-    const mailOptions = {
-        from: `"PromptStudio" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
-        to: toEmail,
-        subject: 'Thank you for contacting PromptStudio',
-        html: `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="UTF-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Contact Confirmation</title>
-                <style>
-                    body {
-                        font-family: 'Arial', sans-serif;
-                        line-height: 1.6;
-                        color: #333;
-                        max-width: 600px;
-                        margin: 0 auto;
-                        padding: 20px;
-                        background-color: #f4f4f4;
-                    }
-                    .container {
-                        background: white;
-                        border-radius: 10px;
-                        padding: 30px;
-                        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-                    }
-                    .header {
-                        text-align: center;
-                        margin-bottom: 30px;
-                    }
-                    .logo {
-                        color: #4F46E5;
-                        font-size: 24px;
-                        font-weight: bold;
-                        margin-bottom: 10px;
-                    }
-                    .content {
-                        margin: 20px 0;
-                    }
-                    .footer {
-                        margin-top: 30px;
-                        padding-top: 20px;
-                        border-top: 1px solid #eee;
-                        font-size: 12px;
-                        color: #666;
-                        text-align: center;
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="container">
-                    <div class="header">
-                        <div class="logo">✨ PromptStudio</div>
-                        <h2>Thank you for contacting us!</h2>
-                    </div>
-                    
-                    <div class="content">
-                        <p>Hello <strong>${name}</strong>,</p>
-                        
-                        <p>We have received your message regarding:</p>
-                        <blockquote style="background: #f9f9f9; padding: 15px; border-left: 4px solid #4F46E5; margin: 20px 0;">
-                            <strong>Subject:</strong> ${subject}
-                        </blockquote>
-                        
-                        <p>Our team will review your message and get back to you as soon as possible. We typically respond within 24 hours during business days.</p>
-                        
-                        <p>If you have any urgent inquiries, please don't hesitate to contact us again.</p>
-                    </div>
-                    
-                    <div class="footer">
-                        <p>Best regards,<br>
-                        <strong>The PromptStudio Team</strong></p>
-                        <p style="margin-top: 10px;">
-                            <small>
-                                This is an automated message. Please do not reply to this email.<br>
-                                © ${new Date().getFullYear()} PromptStudio. All rights reserved.
-                            </small>
-                        </p>
-                    </div>
-                </div>
-            </body>
-            </html>
-        `
-    };
-    
-    // Add timeout for email sending
-    const sendPromise = transporter.sendMail(mailOptions);
-    const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Email sending timeout')), 20000);
+const sendConfirmationEmail = (toEmail, name, subject) => {
+    const t = templates.contactConfirmation({ name, subject });
+    sendInBackground('Contact confirmation', { to: { email: toEmail, name }, ...t });
+};
+
+const sendAdminNotification = (contact) => {
+    const to = emailService.config.notifyEmail;
+    if (!to) return;
+    const t = templates.contactAdminNotification({ contact });
+    sendInBackground('Admin notification', {
+        to,
+        ...t,
+        senderName: 'PromptStudio Notifications',
+        replyTo: { email: contact.email, name: contact.name }
     });
-
-    try {
-        const info = await Promise.race([sendPromise, timeoutPromise]);
-        console.log('✅ Confirmation email sent:', info.messageId);
-        return info;
-    } catch (error) {
-        console.error('❌ Failed to send confirmation email:', error.message);
-        throw error;
-    }
-};
-
-const sendAdminNotification = async (contact) => {
-    const transporter = createTransporter();
-    
-    const mailOptions = {
-        from: `"PromptStudio Notifications" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
-        to: process.env.CONTACT_EMAIL || process.env.EMAIL_USER,
-        subject: `📬 New Contact Form Submission: ${contact.subject}`,
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2 style="color: #4F46E5;">New Contact Form Submission</h2>
-                
-                <h3>Submission Details:</h3>
-                <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-                    <tr>
-                        <td style="padding: 8px; border: 1px solid #ddd; background: #f9f9f9;"><strong>Name:</strong></td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${contact.name}</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 8px; border: 1px solid #ddd; background: #f9f9f9;"><strong>Email:</strong></td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${contact.email}</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 8px; border: 1px solid #ddd; background: #f9f9f9;"><strong>Subject:</strong></td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${contact.subject}</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 8px; border: 1px solid #ddd; background: #f9f9f9;"><strong>Submitted:</strong></td>
-                        <td style="padding: 8px; border: 1px solid #ddd;">${new Date(contact.createdAt).toLocaleString()}</td>
-                    </tr>
-                    <tr>
-                        <td style="padding: 8px; border: 1px solid #ddd; background: #f9f9f9; vertical-align: top;"><strong>Message:</strong></td>
-                        <td style="padding: 8px; border: 1px solid #ddd; white-space: pre-wrap;">${contact.message}</td>
-                    </tr>
-                </table>
-                
-                <p>
-                    <a href="${process.env.APP_URL || 'https://promptstudio-av40.onrender.com'}/admin/contacts/${contact._id}" 
-                       style="background: #4F46E5; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                        View in Dashboard
-                    </a>
-                </p>
-                
-                <hr style="margin: 30px 0;">
-                <p style="color: #666; font-size: 12px;">
-                    This is an automated notification from PromptStudio.
-                </p>
-            </div>
-        `
-    };
-    
-    try {
-        const info = await transporter.sendMail(mailOptions);
-        console.log('✅ Admin notification sent:', info.messageId);
-        return info;
-    } catch (error) {
-        console.error('❌ Failed to send admin notification:', error.message);
-        throw error;
-    }
-};
-
-const sendReplyEmail = async (toEmail, name, replyMessage, originalSubject) => {
-    const transporter = createTransporter();
-    
-    const mailOptions = {
-        from: `"PromptStudio Support" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
-        to: toEmail,
-        subject: `Re: ${originalSubject}`,
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                <h2 style="color: #4F46E5;">Response from PromptStudio</h2>
-                
-                <p>Hello <strong>${name}</strong>,</p>
-                
-                <p>Thank you for reaching out to us. Here is our response to your inquiry:</p>
-                
-                <div style="background: #f9f9f9; padding: 20px; border-left: 4px solid #4F46E5; margin: 20px 0;">
-                    ${replyMessage.replace(/\n/g, '<br>')}
-                </div>
-                
-                <p>If you have any further questions, please don't hesitate to reply to this email.</p>
-                
-                <p>Best regards,<br>
-                <strong>The PromptStudio Team</strong></p>
-                
-                <hr style="margin: 30px 0;">
-                <p style="color: #666; font-size: 12px;">
-                    This email is in response to your inquiry regarding: "${originalSubject}"
-                </p>
-            </div>
-        `
-    };
-    
-    try {
-        const info = await transporter.sendMail(mailOptions);
-        console.log(`✅ Reply email sent to ${name} (${toEmail})`);
-        return info;
-    } catch (error) {
-        console.error('❌ Failed to send reply email:', error.message);
-        throw error;
-    }
 };
 
 module.exports = {
